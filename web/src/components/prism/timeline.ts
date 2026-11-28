@@ -96,11 +96,13 @@ export interface Cues {
   /** the same journey, uneased — what the prism orbits on */
   cardLin: number;
   cardsOn: boolean;
+  /** the last card dissolving as the act ends */
+  cardsOut: number;
   caption: number;
   /** the act's opening claim, shown before the first card arrives */
   claim: number;
 
-  /** rules: the liquid words, and the four rules — each one's presence and how far its
+  /** rules: the words behind, and the four rules — each one's presence and how far its
    *  drawing has played */
   rulesOn: number;
   rulesWarp: number;
@@ -135,7 +137,8 @@ export interface Cues {
 export function cues(s: number): Cues {
   const wallIvory = range(s, BAR + 0.6, BAR + 0.9) * (1 - range(s, CALL - 0.25, CALL + 0.1));
   const rulesEnd = BAR - 0.15;
-  const rulesOn = range(s, RULES, RULES + 0.4) * (1 - range(s, rulesEnd, rulesEnd + 0.4));
+  // the words wait for the last card to be gone: the two never share the screen
+  const rulesOn = range(s, RULES + 0.15, RULES + 0.5) * (1 - range(s, rulesEnd, rulesEnd + 0.4));
 
   // The cards travel from one before the first to one past the last; within each step the
   // movement is squeezed into the middle 60%, so a card holds still while it is read.
@@ -176,12 +179,14 @@ export function cues(s: number): Cues {
 
     card,
     cardLin: lin,
-    cardsOn: s > 0.8 && s < RULES + 0.5,
+    cardsOn: s > 0.8 && s < RULES + 0.2,
+    cardsOut: range(s, RULES - 0.1, RULES + 0.15),
     caption: range(s, cardRest(0) - 0.25, cardRest(0) - 0.05) * (1 - range(s, RULES - 0.35, RULES - 0.15)),
     claim: range(s, SERVICES - 0.1, SERVICES + 0.1) * (1 - range(s, cardRest(0) - 0.4, cardRest(0) - 0.2)),
 
     rulesOn,
-    rulesWarp: 1 - smooth(range(s, RULES + 0.1, RULES + 0.9)),
+    // how far the rows still are from their places as they glide in: 1 → 0
+    rulesWarp: 1 - eOut(range(s, RULES + 0.15, RULES + 0.75)),
     rulesDim: range(s, ruleStart(0) - 0.1, ruleStart(0) + 0.2),
     rule,
     rulePlay,

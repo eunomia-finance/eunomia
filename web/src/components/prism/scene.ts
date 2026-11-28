@@ -586,7 +586,7 @@ export function createPrismScene(canvas: HTMLCanvasElement, initial: SceneConten
   disposables.push(barGeo, barMat);
 
   /* ---------------- the rules: words wrapped around the camera ---------------- */
-  const rulesU = { uTex: { value: rulesTex! as THREE.Texture }, uWarp: { value: 1 }, uOff: { value: 0 }, uOp: { value: 0 }, uLum: { value: 1 }, uTime };
+  const rulesU = { uTex: { value: rulesTex! as THREE.Texture }, uSlide: { value: 1 }, uOff: { value: 0 }, uOp: { value: 0 }, uLum: { value: 1 }, uTime };
   const rulesGeo = new THREE.CylinderGeometry(8, 8, 15, 96, 1, true);
   const rulesMat = new THREE.ShaderMaterial({
     uniforms: rulesU,
@@ -596,20 +596,22 @@ export function createPrismScene(canvas: HTMLCanvasElement, initial: SceneConten
     vertexShader: PASS_VS,
     fragmentShader: /* glsl */ `
       ${NOISE}
-      uniform sampler2D uTex; uniform float uWarp,uOff,uOp,uLum,uTime; varying vec2 vUv;
+      uniform sampler2D uTex; uniform float uSlide,uOff,uOp,uLum,uTime; varying vec2 vUv;
       void main(){
         /* the strip goes twice round; ten rows of it, the sixth at the camera's height */
         vec2 uv = vec2((1.-vUv.x)*2.+uOff, vUv.y*9.6+.7);
         float row = floor(uv.y);
         uv.x += (row-5.)*.37;
+        /* the rows glide into place from alternate sides. The letters themselves are never
+           bent: an earlier version smeared them into liquid on the way in, at full
+           brightness, and that was hard on the eyes */
+        uv.x += (mod(row,2.)*2.-1.)*uSlide*.32;
         vec2 l = vec2(uv.x, fract(uv.y));
         l.y = (l.y-.5)*1.12+.5;
-        vec2 d = vec2(fbm(l*vec2(1.4,3.)+uTime*.3)-.5, fbm(l*vec2(2.2,2.)-uTime*.25+5.)-.5);
-        l += d*uWarp*vec2(.3,.5);
-        vec2 off = vec2(.0009+uWarp*.004, uWarp*.006);
+        vec2 off = vec2(.0009, 0.);
         float r = texture(uTex,l+off).a, g = texture(uTex,l).a, b = texture(uTex,l-off).a;
-        /* ivory letters; where they smear, one edge runs to gold and the other to green —
-           the fringe stays inside the palette instead of splitting into red, green and blue */
+        /* ivory letters with a hair of gold on one edge and green on the other — a fringe
+           that stays inside the palette */
         vec3 col = g*vec3(.98,.94,.84) + max(r-g,0.)*vec3(1.05,.7,.26) + max(b-g,0.)*vec3(.18,.6,.38);
         col *= uLum;
         gl_FragColor = vec4(col, max(r,max(g,b))*uOp);
@@ -754,7 +756,8 @@ export function createPrismScene(canvas: HTMLCanvasElement, initial: SceneConten
       p.rotation.y = -x * 0.085;
       p.scale.setScalar(lerp(0.78, 1, 1 - clamp(dist)) * Math.min(1, vw / 9));
       const u = (p.material as THREE.ShaderMaterial).uniforms;
-      u.uReveal.value = 1 - smooth(range(dist, 0.9, 1.9));
+      // as the act ends the card still on screen dissolves, rather than waiting at the edge
+      u.uReveal.value = (1 - smooth(range(dist, 0.9, 1.9))) * (1 - c.cardsOut);
       u.uActive.value = 1 - clamp(dist * 1.4);
       u.uVel.value = vel;
       u.uBend.value = 0.6 + Math.abs(vel) * 0.8;
@@ -763,7 +766,7 @@ export function createPrismScene(canvas: HTMLCanvasElement, initial: SceneConten
 
     /* the rules */
     rulesWord.visible = c.rulesOn > 0.001;
-    rulesU.uWarp.value = c.rulesWarp + Math.abs(vel) * 0.15;
+    rulesU.uSlide.value = c.rulesWarp;
     // The word of the rule being read is the one in front; it drifts a little, never away.
     {
       const i = Math.floor(c.ruleAt);
@@ -773,8 +776,9 @@ export function createPrismScene(canvas: HTMLCanvasElement, initial: SceneConten
       rulesU.uOff.value = lerp(a, b, c.ruleAt - i) + RULES_FRONT + Math.sin(t * 0.25) * 0.004 - (1 - c.rulesOn) * 0.12;
     }
     rulesU.uOp.value = c.rulesOn;
-    // behind a rule's drawing the words are ground, not text
-    rulesU.uLum.value = lerp(1, 0.17, c.rulesDim);
+    // The words are ground, not text: they arrive already quiet, and are quieter still
+    // behind a rule's drawing.
+    rulesU.uLum.value = lerp(0.36, 0.17, c.rulesDim);
 
     /* the bar */
     barU.uLen.value = c.barLen;
@@ -795,7 +799,8 @@ export function createPrismScene(canvas: HTMLCanvasElement, initial: SceneConten
     /* post */
     // the mark's landing is felt in the lens for a moment — not as a flash of light
     const burst = fIn * (1 - fIn) * 4;
-    lensPass.uniforms.uCA.value = state.ca + Math.abs(vel) * 0.012 + c.rulesWarp * c.rulesOn * 0.006 + burst * 0.008;
+    // (no extra fringing while the rules' words come in: they are large, and it flickered)
+    lensPass.uniforms.uCA.value = state.ca + Math.abs(vel) * 0.012 * (1 - c.rulesOn * 0.7) + burst * 0.008;
     lensPass.uniforms.uTint.value = state.tint;
     grainPass.uniforms.uTime.value = t;
     // on ivory the bloom would wash the paper out; it is for the dark acts
