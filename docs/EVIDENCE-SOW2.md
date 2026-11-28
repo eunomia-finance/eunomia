@@ -141,6 +141,9 @@ the remaining 0.083 USDC back to the treasury
 ([`cbbc49be…`](https://stellar.expert/explorer/public/tx/cbbc49be1e7b04b84a166c2ada11de46e18be3281381a232270fc80dd93cde94)),
 and a second refusal on the ledger: 0.6 USDC against a per-payment limit of 0.5, error #3
 `ExceedsTaskLimit` ([`6f7f1dc0…`](https://stellar.expert/explorer/public/tx/6f7f1dc0cad711361afa087aa7cf87262bedc9cd71ff1452914a126fbcd95797)).
+Builder 3's agent was refused the same way on the same evening — 0.6 USDC against 0.5,
+error #3 ([`db8736bf…`](https://stellar.expert/explorer/public/tx/db8736bffae641063848edb19824fec77a298f6ecd4e80621e831787a1a24c05)):
+three builders' agents have now been refused by the contract on the ledger.
 
 ## Security before real money
 
