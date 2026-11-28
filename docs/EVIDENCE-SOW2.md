@@ -24,8 +24,8 @@ The first SOW's evidence (testnet) stays in [`EVIDENCE.md`](EVIDENCE.md).
 | Tests in CI | [CI runs](https://github.com/eunomia-finance/eunomia/actions/workflows/ci.yml) — contracts, web app, `eunomia-mcp` |
 | **A payment refused above a per-payee cap, on mainnet** | [`4e222114…`](https://stellar.expert/explorer/public/tx/4e2221140ded4165694c0b5d38f71307d89ea85dfd752e0b4743cd058e2b5879) — a failed transaction (ledger 65631998, 23 November 2026): the agent asked the treasury for 0.2 USDC to an address the owner had capped at 0.35 USDC per month, with 0.3 already paid; the contract refused with `#14 ExceedsPayeeCap`. The cap itself was set in [`8a4d06ed…`](https://stellar.expert/explorer/public/tx/8a4d06ed587effa71fbbd7c16032f8bfd2d00a606844c706796f9273e95ed980). |
 | App + relay on Cloudflare | [eunomia.finance](https://eunomia.finance) — the app, docs, RPC proxy and fee-sponsoring relay run as one Cloudflare Worker with static assets, with a strict Content-Security-Policy ([`web/scripts/headers.mjs`](https://github.com/eunomia-finance/eunomia/blob/main/web/scripts/headers.mjs)). The SOW said "Pages + Functions"; Workers with static assets is the same role on Cloudflare's current platform, and lets the relay keep its daily fee budget in a Durable Object. |
-| npm releases with provenance | [`eunomia-mcp` 0.3.0 to 0.3.5](https://www.npmjs.com/package/eunomia-mcp?activeTab=versions) — published from GitHub Actions with SLSA provenance ([workflow](https://github.com/eunomia-finance/eunomia/blob/main/.github/workflows/publish-mcp.yml)) |
-| Usage indexer on mainnet | [`workers/chain-indexer`](https://github.com/eunomia-finance/eunomia/tree/main/workers/chain-indexer) — reads treasury events from mainnet every 15 minutes into `chain_weekly` (treasuries, agent payments, refusals, repeat treasuries). Weekly numbers: _pending_ |
+| npm releases with provenance | [`eunomia-mcp` 0.3.0 to 0.3.6](https://www.npmjs.com/package/eunomia-mcp?activeTab=versions) — published from GitHub Actions with SLSA provenance ([workflow](https://github.com/eunomia-finance/eunomia/blob/main/.github/workflows/publish-mcp.yml)) |
+| Usage indexer on mainnet | [`workers/chain-indexer`](https://github.com/eunomia-finance/eunomia/tree/main/workers/chain-indexer) — reads treasury events from mainnet every 15 minutes into `chain_weekly` (treasuries, agent payments, refusals, repeat treasuries). Week of 23 November 2026, as read on 28 November: **5** treasuries created, **11** Leash sessions started, **11** treasury payments, **5** treasuries that paid, **2** that paid on more than one day |
 
 ## Deliverable 2 — Agents pay real services
 
@@ -37,7 +37,7 @@ The first SOW's evidence (testnet) stays in [`EVIDENCE.md`](EVIDENCE.md).
 | Evidence | Link |
 | --- | --- |
 | New MCP tools | `find_services` (the ROZO MPP Router catalog, Stellar mainnet USDC) · `fund_float` · `call_service` (pays x402 / MPP from the float) · `float_status` · `sweep_float` — [`packages/mcp`](https://github.com/eunomia-finance/eunomia/tree/main/packages/mcp) |
-| Screen recording: agent in Claude finds a service, pays, returns the result | _pending_ |
+| Screen recording: agent in Claude finds a service, pays, returns the result | _link pending_ — recorded on 23 November 2026: a 79-second cut of the run whose transactions follow (the agent asks for a budget, is approved once, funds its float, reads a page, makes an image, and is refused above the payee cap) |
 | The run's treasury (USDC; 2/day, 0.5/payment, agent capped at 0.3/month) | [`CBZHAQ2V…NYQWR`](https://stellar.expert/explorer/public/contract/CBZHAQ2VFVIQR4ZY467ZK6KLEVVYX5ABGEUFEYXFOLG7NPIVIGXNYQWR) — created [`72efda9d…`](https://stellar.expert/explorer/public/tx/72efda9dd78197b6e0b3f7496428dc5c20e4c4901e057d1204d1b0ac3ee1b90f), funded with 2 USDC [`99077aba…`](https://stellar.expert/explorer/public/tx/99077aba376d44bd31cc5a8725558f9da3090e7518d7f3322035086761f78919) |
 | Owner approves the agent's task budget once (0.5 USDC, 1 hour, payees: the agent's float + the catalog's address) | [`37927bdc…`](https://stellar.expert/explorer/public/tx/37927bdccc881b1a4e3dc37271679ec363341d85c03065c623d56a2555d57931) |
 | Treasury funds the task float → agent's own account | 0.2 USDC — [`ec30a2be…`](https://stellar.expert/explorer/public/tx/ec30a2bec11aca3af437e1043a8cf78bdc3a4734fab0b55360d093d922011fb7) |
@@ -54,8 +54,9 @@ The first SOW's evidence (testnet) stays in [`EVIDENCE.md`](EVIDENCE.md).
 | Evidence | Link |
 | --- | --- |
 | Agent asks for a task budget | `request_budget` MCP tool → a signed link the owner opens; one approval sets amount, duration and allowed payees on-chain (`set_task_budget`) |
-| npm release | [`eunomia-mcp`](https://www.npmjs.com/package/eunomia-mcp) 0.3.5 |
-| Screen recording: ask → approve once in the redesigned app → task done without popups | _pending_ |
+| npm release | [`eunomia-mcp`](https://www.npmjs.com/package/eunomia-mcp) 0.3.6 — `init --client` writes the config of ten MCP clients (Claude Code and Desktop, Cursor, Codex and the ChatGPT desktop app, Gemini CLI, VS Code, Windsurf, opencode for local models, Kiro, Qwen Code) |
+| The redesigned app, live | [eunomia.finance](https://eunomia.finance) — one way in (a wallet, or a passkey for someone who has none), one button that connects an agent, an Overview that shows what the rules did, English and Turkish throughout; a landing page that shows the rules as drawings; the docs in both languages ([English](https://eunomia.finance/docs/), [Türkçe](https://eunomia.finance/docs/tr/)) |
+| Screen recording: ask → approve once in the redesigned app → task done without popups | _pending_ — the 23 November recording above shows the agent's side (the request, then the whole run with no further prompt); the approval card in the redesigned app is still to be recorded |
 | `eunomia-mcp init` writes the client config on a clean machine | _pending_ |
 
 ---
@@ -98,7 +99,7 @@ Why the service declined is not known yet.
 | A builder connected an agent to a treasury that was still empty, and read the payee count as the balance | Open — the Agent page should say when the treasury holds nothing |
 | Claude Code in auto mode blocks `fund_float` as a risky action until the user says they allow it | Not ours to remove; the agent says what to type |
 | The app is English only, which slowed every Turkish-speaking builder | Open |
-| A builder with a wallet pressed the small "I already made a treasury with a passkey — sign in" link on the entry screen and got "No treasury wallet belongs to that passkey" (builder 4) | Open — the message names buttons by older labels and stays in English in Turkish mode; the link sits close to the two doors |
+| A builder with a wallet pressed the small "I already made a treasury with a passkey — sign in" link on the entry screen and got "No treasury wallet belongs to that passkey" (builder 4) | Fixed the same day — the message now says what to press ("Connect wallet") by the words on the buttons, in the page's language; the recovery screens are in Turkish too. The link itself is unchanged |
 | `pay --record-rejection` cannot put a "payee not on the list" refusal on the ledger (it needs a passing one-stroop payment to the same payee), and its message does not say which refusals can be recorded (builder 4) | Open — say it in the message and the docs: an approved payee, an amount over a limit |
 | Seconds after a new account was funded, look-alike addresses (same first and last four characters as the funder's and as the agent's) sent it 0.0001 XLM — address poisoning aimed at anyone who copies an address from their history (builder 4) | Not ours to stop; the app shows full addresses where one is approved, and the guide should warn about it |
 | No service could be paid after mainnet moved to protocol 30: the pinned Stellar SDK could not read the new ledger header, so the agent stopped before signing | Fixed the same day in `eunomia-mcp` 0.3.3 (SDK 16.4.1); the first paid call after the fix is builder 1's `846ae6e7…` |

@@ -19,7 +19,7 @@ işlemi sen imzalarsın — emanetçi yok, para baştan sona senin kontrolünde.
 kurtarma kelimesi yazmak yok — passkey bir Stellar akıllı cüzdanını yönetir, işlem ücretleri
 karşılanır. Telefonda da aynı şekilde çalışır.
 
-**Cüzdan ile.** Zaten varsa: masaüstünde Freighter, xBull, Albedo, LOBSTR, Rabet ya da Hana;
+**Cüzdan ile.** Zaten varsa: masaüstünde Varial (eski adıyla Freighter), xBull, Albedo, LOBSTR, Rabet ya da Hana;
 telefonda WalletConnect destekleyen herhangi bir Stellar cüzdanı. Ücretler için biraz XLM'e
 ve kasanın tutmasını istediğin USDC ya da XLM'e ihtiyacı var.
 

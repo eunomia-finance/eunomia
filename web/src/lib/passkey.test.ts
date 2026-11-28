@@ -213,6 +213,6 @@ describe("makePasskeyWallet", () => {
     });
     const w = makePasskeyWallet(be, "Eunomia");
 
-    await expect(w.connect()).rejects.toThrow(/no treasury wallet belongs to that passkey/i);
+    await expect(w.connect()).rejects.toThrow(/no treasury was opened with that passkey/i);
   });
 });

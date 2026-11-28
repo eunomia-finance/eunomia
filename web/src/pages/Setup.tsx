@@ -142,8 +142,8 @@ export default function Setup() {
             <div className="eyebrow">{tx("I have a wallet", "Cüzdanım var")}</div>
             <p className="panel__note">
               {tx(
-                "Freighter, Varial, Lobstr, xBull or a phone wallet. You sign with it; nothing moves without you.",
-                "Freighter, Varial, Lobstr, xBull ya da telefondaki cüzdan. İmzayı onunla atarsın; sen onaylamadan hiçbir şey olmaz.",
+                "Varial (the new name of Freighter), Lobstr, xBull or a phone wallet. You sign with it; nothing moves without you.",
+                "Varial (Freighter'ın yeni adı), Lobstr, xBull ya da telefondaki cüzdan. İmzayı onunla atarsın; sen onaylamadan hiçbir şey olmaz.",
               )}
             </p>
             <button className="btn btn--gold btn--lg" onClick={() => void t.connect()} disabled={waiting} type="button">

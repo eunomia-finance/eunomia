@@ -5,6 +5,7 @@
 // All behaviour lives in tested lib code (recoveryFlow / walletKit); this file
 // is presentation and sequencing only.
 import { useState } from "react";
+import { tx, useLang } from "../lib/i18n";
 import { mintRecoveryCode } from "../lib/recoveryFlow";
 import { activateRecovery } from "../lib/walletKit";
 import { errText } from "../lib/wallet-errors";
@@ -18,6 +19,7 @@ export default function RecoverySetup({
   /** Called once the signer is on chain — or after the explicit unhappy escape. */
   onDone: () => void;
 }) {
+  useLang();
   // Minted once per mount: re-renders must not rotate the code under the user.
   const [minted] = useState(() => mintRecoveryCode(address));
   const [copied, setCopied] = useState(false);
@@ -37,8 +39,11 @@ export default function RecoverySetup({
   const download = () => {
     const blob = new Blob(
       [
-        "Eunomia recovery code\n",
-        "Keep this offline. Anyone with it can re-key your treasury.\n\n",
+        tx("Eunomia recovery code\n", "Eunomia kurtarma kodu\n"),
+        tx(
+          "Keep this offline. Anyone with it can re-key your treasury.\n\n",
+          "Bunu internete bağlı olmayan bir yerde sakla. Bu kodu ele geçiren kasanın anahtarını değiştirebilir.\n\n",
+        ),
         `${minted.code}\n`,
       ],
       { type: "text/plain" },
@@ -58,7 +63,7 @@ export default function RecoverySetup({
       await activateRecovery(minted.publicKey, address);
       onDone();
     } catch (e) {
-      setErr(errText(e) || "Couldn't back up your access. Try again.");
+      setErr(errText(e) || tx("Couldn't back up your access. Try again.", "Erişimin yedeklenemedi. Yeniden dene."));
       setFails((f) => f + 1);
     } finally {
       setBusy(false);
@@ -66,13 +71,15 @@ export default function RecoverySetup({
   };
 
   return (
-    <div style={backdrop} role="dialog" aria-modal="true" aria-label="Save your recovery code">
+    <div style={backdrop} role="dialog" aria-modal="true" aria-label={tx("Save your recovery code", "Kurtarma kodunu kaydet")}>
       <div style={card}>
-        <div style={tag}>One more step</div>
-        <h2 style={title}>Save your recovery code</h2>
+        <div style={tag}>{tx("One more step", "Bir adım daha")}</div>
+        <h2 style={title}>{tx("Save your recovery code", "Kurtarma kodunu kaydet")}</h2>
         <p style={body}>
-          Your passkey lives on this device. If the device is ever lost, this code is the
-          only way back into your treasury — we can't recover it for you.
+          {tx(
+            "Your passkey lives on this device. If the device is ever lost, this code is the only way back into your treasury — we can't recover it for you.",
+            "Passkey'in bu cihazda duruyor. Cihazı kaybedersen kasana geri dönmenin tek yolu bu kod; biz senin yerine geri getiremeyiz.",
+          )}
         </p>
 
         <div style={codeBox}>
@@ -81,20 +88,22 @@ export default function RecoverySetup({
 
         <div style={row}>
           <button style={ghostBtn} onClick={() => void copy()} type="button">
-            {copied ? "Copied ✓" : "Copy"}
+            {copied ? tx("Copied ✓", "Kopyalandı ✓") : tx("Copy", "Kopyala")}
           </button>
           <button style={ghostBtn} onClick={download} type="button">
-            Download .txt
+            {tx("Download .txt", ".txt olarak indir")}
           </button>
         </div>
 
         <p style={note}>
-          Keep it offline. The code can't spend from your treasury on its own, but anyone
-          holding it could re-key your account — treat it like a key, not a note.
+          {tx(
+            "Keep it offline. The code can't spend from your treasury on its own, but anyone holding it could re-key your account — treat it like a key, not a note.",
+            "İnternete bağlı olmayan bir yerde sakla. Kod tek başına kasandan harcama yapamaz, ama eline geçiren hesabının anahtarını değiştirebilir; not gibi değil, anahtar gibi sakla.",
+          )}
         </p>
 
         <button style={{ ...primaryBtn, opacity: busy ? 0.6 : 1 }} onClick={() => void activate()} disabled={busy} type="button">
-          {busy ? "Backing up on Stellar…" : "I saved it — finish setup"}
+          {busy ? tx("Backing up on Stellar…", "Stellar'da yedekleniyor…") : tx("I saved it — finish setup", "Kaydettim — kurulumu bitir")}
         </button>
 
         {err && <p style={inlineErr}>{err}</p>}
@@ -103,7 +112,10 @@ export default function RecoverySetup({
             their own fresh wallet. The escape appears only after repeated failures. */}
         {fails >= 2 && (
           <button style={escapeLink} onClick={onDone} type="button">
-            Continue without backup (you can't add one later yet — not recommended)
+            {tx(
+              "Continue without backup (you can't add one later yet — not recommended)",
+              "Yedeksiz devam et (sonradan eklenemiyor — önermiyoruz)",
+            )}
           </button>
         )}
       </div>

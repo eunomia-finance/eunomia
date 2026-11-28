@@ -11,6 +11,7 @@
 // Raw WebAuthn and kit errors never reach the user.
 
 import { assertAssembledAuth } from "./authCheck";
+import { tx } from "./i18n";
 import { walletOnlyLimits } from "./recovery";
 // Static, never `await import()`: a dynamic import turns the module into a namespace object
 // the bundler must keep whole, every unused constant included.
@@ -88,11 +89,23 @@ export interface PasskeyWallet {
   connectRecovered(keyId: string, wallet: string): Promise<PasskeyIdentity>;
 }
 
-const CANCELLED = "Passkey prompt cancelled — try again.";
-const OWNERSHIP = "We couldn't open your wallet with that passkey. Try connecting a wallet instead.";
-const NOT_FOUND =
-  "No treasury wallet belongs to that passkey. Pick the passkey you created here, or use 'Lost your passkey? Restore access' with your recovery code. If you opened your treasury with a wallet app (Varial, LOBSTR…), choose 'I have a wallet' instead — a passkey cannot open that one.";
-const GENERIC = "Couldn't use your passkey. Try again or connect a wallet instead.";
+// The messages are built when they are shown, so they come out in the page's language, and
+// they name the entry screen's buttons by the words on them. (A builder who had a wallet
+// pressed the passkey sign-in link, and the old text sent him to buttons that no longer
+// existed under those names — in English, on a Turkish page.)
+const CANCELLED = () => tx("Passkey prompt cancelled — try again.", "Passkey penceresi kapandı — yeniden dene.");
+const OWNERSHIP = () =>
+  tx(
+    "We couldn't open your wallet with that passkey. Try connecting a wallet instead.",
+    "Bu passkey ile cüzdanın açılamadı. Bunun yerine bir cüzdan bağlamayı dene.",
+  );
+const NOT_FOUND = () =>
+  tx(
+    "No treasury was opened with that passkey. If you have a wallet app (Varial, Lobstr…), press “Connect wallet” instead — a passkey cannot open a treasury made with a wallet. If you did open one with a passkey, pick the passkey you made on this site, or use “I lost my passkey — restore access” with your recovery code.",
+    "Bu passkey ile açılmış bir kasa yok. Bir cüzdan uygulaman varsa (Varial, Lobstr…) bunun yerine “Cüzdanı bağla”ya bas — cüzdanla açılan kasa passkey ile açılmaz. Kasanı gerçekten passkey ile açtıysan bu sitede oluşturduğun passkey'i seç, ya da kurtarma kodunla “Passkey'imi kaybettim — erişimi geri yükle”yi kullan.",
+  );
+const GENERIC = () =>
+  tx("Couldn't use your passkey. Try again or connect a wallet instead.", "Passkey kullanılamadı. Yeniden dene ya da bunun yerine bir cüzdan bağla.");
 
 /** The browser reports a dismissed prompt and a timeout the same way (NotAllowedError), and
  *  neither is worth showing verbatim. An ownership failure is kept separate: telling that user
@@ -105,10 +118,10 @@ const GENERIC = "Couldn't use your passkey. Try again or connect a wallet instea
 function humanise(step: string, e: unknown): Error {
   const msg = e instanceof Error ? e.message : String(e);
   console.error(`[passkey] ${step} failed:`, e);
-  if (/ownership/i.test(msg)) return new Error(OWNERSHIP);
-  if (/could not resolve a wallet|wallet_not_found/i.test(msg)) return new Error(NOT_FOUND);
-  if (/notallowed|aborterror|timed out|cancel/i.test(msg)) return new Error(CANCELLED);
-  return new Error(GENERIC);
+  if (/ownership/i.test(msg)) return new Error(OWNERSHIP());
+  if (/could not resolve a wallet|wallet_not_found/i.test(msg)) return new Error(NOT_FOUND());
+  if (/notallowed|aborterror|timed out|cancel/i.test(msg)) return new Error(CANCELLED());
+  return new Error(GENERIC());
 }
 
 /** The kit carries the connection: `kit.wallet` is set by createWallet/connectWallet and is

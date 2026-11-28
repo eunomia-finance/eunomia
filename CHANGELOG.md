@@ -7,6 +7,18 @@ deployed addresses and on-chain proofs in [`DEPLOYMENT.md`](DEPLOYMENT.md).
 
 ## [Unreleased]
 
+- **Changed (docs in the product's palette; what tonight's sessions exposed, fixed)** — the
+  docs site still wore the first identity (cream, lime, red links). It is ivory paper with
+  forest ink now: a link is ink with a gold line under it, the page you are on carries the
+  gold bar, code sits in forest blocks, the name in the header is the wordmark's serif.
+  From the sessions: the wallet picker listed **Freighter**, which has been **Varial** since
+  29 October 2026 — a builder who had installed Varial did not find it; the picker and the
+  entry screen now say both. The passkey messages come out in the page's language and name
+  the buttons as they are written; the recovery-code screens are in Turkish too. The
+  landing page counts four builders, and the evidence file has the week's numbers from the
+  indexer and release 0.3.6. Docs: the comparison's own line no longer says the mainnet
+  beta "is just starting", the architecture page says the agent buys services, and the
+  Turkish pages use one word for a service and for a catalog route.
 - **Added (docs: four pages that were missing, and all of it in Turkish)** — the docs site
   had a quick start, the agent page and reference for reviewers, and nothing in between.
   Four pages written from the code: **The rules** (every limit the contract enforces, where

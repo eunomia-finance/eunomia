@@ -28,7 +28,7 @@ Kuralların kendisi ve hata kodları için [Kurallar](/tr/rules) sayfasına bak.
 - Sebep: auto modda Claude Code, sen izin verdiğini söyleyene kadar `fund_float`'ı riskli bir işlem sayıp engelliyor. Bu Claude Code'un kendi kontrolü, Eunomia'nın değil.
 - Ne yapmalı: Claude Code'a izin verdiğini söyle. Ajan ne yazacağını söyler.
 
-### "No treasury wallet belongs to that passkey…"
+### "Bu passkey ile açılmış bir kasa yok…"
 
 Cüzdanın var, giriş ekranındaki küçük *Daha önce passkey ile kasa açtım — gir* linkine bastın ve bu mesajı gördün.
 
@@ -85,7 +85,7 @@ Ajandan `check_budget` çalıştırmasını ve `blockers` alanını okumasını 
 
 ### Katalogdaki bir servis ödeme almıyor ya da hata veriyor
 
-Listede olması doğrulandığı anlamına gelmez. Katalogdaki bir rota çalışmayabilir: 28 Kasım 2026'da bir geliştiricinin ajanı `stablephone_call`'ı denedi, servis aramayı tamamlamadı, hiçbir ödeme tahsil edilmedi ve float kasaya geri döndü. `call_service` `paymentHandedOver` döndürürse `collectableUntil` zamanına kadar yeniden deneme ve paranın çıkıp çıkmadığına `float_status` ile bak. Sonra `sweep_float` çalıştır.
+Listede olması doğrulandığı anlamına gelmez. Katalogdaki bir uç çalışmayabilir: 28 Kasım 2026'da bir geliştiricinin ajanı `stablephone_call`'ı denedi, servis aramayı tamamlamadı, hiçbir ödeme tahsil edilmedi ve float kasaya geri döndü. `call_service` `paymentHandedOver` döndürürse `collectableUntil` zamanına kadar yeniden deneme ve paranın çıkıp çıkmadığına `float_status` ile bak. Sonra `sweep_float` çalıştır.
 
 ### `call_service` reddediliyor
 
@@ -93,4 +93,4 @@ Ret, her ödeme seçeneğini ve neden geçmediğini listeler. Sık görülen seb
 
 ## Hata değil, uyarı
 
-Yeni bir hesaba para yatırılınca birkaç saniye sonra, benzer görünen adresler ona 0.0001 XLM gönderebilir. Bu adreslerin ilk ve son karakterleri gönderenin ve ajanının adresiyle aynıdır. Buna address poisoning deniyor: işlem geçmişinden bir adres kopyalamanı umuyorlar. İşlem geçmişinden asla adres kopyalama. Adresi uygulamadan al ve uçlarına değil, adresin tamamına bak.
+Yeni bir hesaba para yatırılınca birkaç saniye sonra, benzer görünen adresler ona 0.0001 XLM gönderebilir. Bu adreslerin ilk ve son karakterleri gönderenin ve ajanının adresiyle aynıdır. Buna adres zehirlemesi (address poisoning) deniyor: işlem geçmişinden bir adres kopyalamanı umuyorlar. İşlem geçmişinden asla adres kopyalama. Adresi uygulamadan al ve uçlarına değil, adresin tamamına bak.

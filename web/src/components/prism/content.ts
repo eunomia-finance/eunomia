@@ -276,10 +276,10 @@ export function landingContent(): LandingContent {
           link: { text: "58a140de…", href: txUrl("58a140de63a1c3aa284cbaea1bf8adf785b370784cb05af28ab22fcc0516279d") },
         },
         {
-          label: tx("Builders · 27 Nov 2026", "Builder'lar · 27 Kas 2026"),
+          label: tx("Builders · 27–28 Nov 2026", "Builder'lar · 27–28 Kas 2026"),
           body: tx(
-            "Three builders outside the team opened treasuries with their own wallets, and their agents bought from the catalog.",
-            "Ekip dışından üç builder kendi cüzdanıyla kasa açtı; ajanları katalogdan servis satın aldı.",
+            "Four builders outside the team opened treasuries with their own wallets, and their agents bought from the catalog. One came back the next day.",
+            "Ekip dışından dört builder kendi cüzdanıyla kasa açtı; ajanları katalogdan servis satın aldı. Biri ertesi gün yine geldi.",
           ),
           link: { text: tx("the record", "kayıt"), href: `${REPO}/blob/main/docs/EVIDENCE-SOW2.md` },
         },

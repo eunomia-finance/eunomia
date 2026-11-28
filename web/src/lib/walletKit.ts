@@ -70,8 +70,14 @@ export const wcConfigured = !!WC_PROJECT_ID;
 
 // The full catalogue; walletDevice.ts owns which of these are viable per device —
 // mobile drops the extension-only set, keeping web-based Albedo.
+// Freighter became Varial on 29 October 2026 (same wallet, same extension, new name). The
+// kit's module still calls it Freighter, so someone who installed "Varial" looked for it in
+// the list and did not find it. The picker shows both names until the kit does.
+const varial = new FreighterModule();
+varial.productName = "Varial (Freighter)";
+
 const allModules = [
-  new FreighterModule(),
+  varial,
   new xBullModule(),
   new AlbedoModule(),
   new LobstrModule(),
@@ -283,7 +289,7 @@ function adoptPasskeySession(contractId: string, keyId: string): void {
  *
  *  Every passkey used to be called "Eunomia user". Someone who had made more than one (a
  *  second treasury, a retry after a failed setup) met a list of identical rows and had to
- *  guess; a wrong guess ends in "No treasury wallet belongs to that passkey". The date and
+ *  guess; a wrong guess ends in "No treasury was opened with that passkey". The date and
  *  time of creation is the one thing the owner can recognise them by. */
 export const passkeyLabel = (at: Date = new Date()): string =>
   `Eunomia · ${at.toLocaleDateString("en-GB", { day: "2-digit", month: "short" })} ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;

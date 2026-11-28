@@ -4,6 +4,7 @@
 // All behaviour lives in tested lib code (recoveryFlow / walletKit); this file
 // is presentation and sequencing only.
 import { useState } from "react";
+import { tx, useLang } from "../lib/i18n";
 import { connectPasskeyRecovery } from "../lib/walletKit";
 import { errText } from "../lib/wallet-errors";
 
@@ -15,6 +16,7 @@ export default function RecoveryRestore({
   onDone: () => void;
   onClose: () => void;
 }) {
+  useLang();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -26,27 +28,29 @@ export default function RecoveryRestore({
       await connectPasskeyRecovery(code);
       onDone();
     } catch (e) {
-      setErr(errText(e) || "Couldn't restore access. Check the code and try again.");
+      setErr(errText(e) || tx("Couldn't restore access. Check the code and try again.", "Erişim geri yüklenemedi. Kodu kontrol edip yeniden dene."));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div style={backdrop} role="dialog" aria-modal="true" aria-label="Restore access">
+    <div style={backdrop} role="dialog" aria-modal="true" aria-label={tx("Restore access", "Erişimi geri yükle")}>
       <div style={card}>
-        <div style={tag}>Recovery</div>
-        <h2 style={title}>Restore access</h2>
+        <div style={tag}>{tx("Recovery", "Kurtarma")}</div>
+        <h2 style={title}>{tx("Restore access", "Erişimi geri yükle")}</h2>
         <p style={body}>
-          Paste the recovery code you saved when you created your treasury. You'll register
-          a fresh passkey on this device, and the code authorizes it on your account.
+          {tx(
+            "Paste the recovery code you saved when you created your treasury. You'll register a fresh passkey on this device, and the code authorizes it on your account.",
+            "Kasanı açarken kaydettiğin kurtarma kodunu yapıştır. Bu cihazda yeni bir passkey oluşturacaksın; kod onu hesabında yetkilendirir.",
+          )}
         </p>
 
         <textarea
           style={inputBox}
           rows={3}
           placeholder="EUN1.S….C…"
-          aria-label="Recovery code"
+          aria-label={tx("Recovery code", "Kurtarma kodu")}
           value={code}
           onChange={(e) => {
             setCode(e.target.value);
@@ -60,13 +64,13 @@ export default function RecoveryRestore({
           disabled={busy || !code.trim()}
           type="button"
         >
-          {busy ? "Restoring…" : "Restore with a new passkey"}
+          {busy ? tx("Restoring…", "Geri yükleniyor…") : tx("Restore with a new passkey", "Yeni bir passkey ile geri yükle")}
         </button>
 
         {err && <p style={inlineErr}>{err}</p>}
 
         <button style={closeLink} onClick={onClose} type="button">
-          Cancel
+          {tx("Cancel", "Vazgeç")}
         </button>
       </div>
     </div>

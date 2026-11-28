@@ -19,7 +19,7 @@ imzalarsın. Non-custodial: para baştan sona senin kontrolünde kalır.
 kurtarma kelimesi yazmak da yok. Passkey bir Stellar akıllı cüzdanını yönetir, işlem
 ücretlerini sponsor öder. Telefonda da aynı şekilde çalışır.
 
-**Cüzdan ile.** Zaten bir cüzdanın varsa: masaüstünde Freighter, xBull, Albedo, LOBSTR, Rabet
+**Cüzdan ile.** Zaten bir cüzdanın varsa: masaüstünde Varial (eski adıyla Freighter), xBull, Albedo, LOBSTR, Rabet
 ya da Hana; telefonda WalletConnect destekleyen herhangi bir Stellar cüzdanı. İşlem
 ücretleri için biraz XLM, bir de kasanın tutmasını istediğin USDC ya da XLM lazım.
 
@@ -50,7 +50,7 @@ ya da Hana; telefonda WalletConnect destekleyen herhangi bir Stellar cüzdanı. 
    ![Genel bakış: son karar reddedilmiş, izin verilen ve reddedilen ödemelerin defteri, bütçe sayacı, Leash](https://raw.githubusercontent.com/eunomia-finance/eunomia/main/docs/screenshots/overview.png)
 
 7. **Ajana devret (artık açılır pencere yok).** **Ajan** sayfasının yazdığı komutu kopyala:
-   `npx -y eunomia-mcp@0.3.6 init --treasury <your id> --client claude-code`
+   `npx -y eunomia-mcp@0.3.6 init --treasury <kasa kimliğin> --client claude-code`
    ve ajanın çalıştığı makinede çalıştır. Yazdırdığı açık anahtarı yapıştır, bir üst sınır
    ve süre gir, **Ajanı bağla**'ya bas. Cüzdanın art arda birkaç imza ister (ajanın hesabı,
    alıcı onayları, Leash). Ajanın gizli anahtarı kendi makinesinden hiç çıkmaz. Komut

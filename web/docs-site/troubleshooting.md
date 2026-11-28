@@ -28,7 +28,7 @@ For the rules themselves and their error codes, see [The rules](/rules).
 - Cause: in auto mode, Claude Code blocks `fund_float` as a risky action until you say you allow it. This is Claude Code's own check, not Eunomia's.
 - Do: tell Claude Code that you allow it. The agent says what to type.
 
-### "No treasury wallet belongs to that passkey…"
+### "No treasury was opened with that passkey…"
 
 You have a wallet, pressed the small link *I already made a treasury with a passkey — sign in* on the entry screen, and saw this message.
 

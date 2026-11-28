@@ -19,7 +19,7 @@ non-custodial, funds stay under your control the whole time.
 install and no seed phrase to write down — the passkey controls a Stellar smart wallet and
 transaction fees are sponsored. Works the same on a phone.
 
-**With a wallet.** If you already have one: Freighter, xBull, Albedo, LOBSTR, Rabet or Hana
+**With a wallet.** If you already have one: Varial (formerly Freighter), xBull, Albedo, LOBSTR, Rabet or Hana
 on desktop; any WalletConnect-capable Stellar wallet on a phone. It needs a little XLM for
 fees, and the USDC or XLM you want the treasury to hold.
 

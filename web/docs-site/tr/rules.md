@@ -26,7 +26,7 @@ Uygulama da ajan da reddi bir kontrat hata koduyla gösterir. Aşağıdaki numar
 
 ### Onaylı alıcılar
 
-Alıcı, senin onayladığın bir adres. Onay, sen çıkarana kadar sürer: **Ödemeler** her alıcıyı bir *çıkar* düğmesiyle listeler. Ajanın kendi adresi de bir alıcıdır, çünkü float (ajanın kendi hesabındaki küçük bakiye) ona ödenir ([Ajanın neler satın alabileceği](/tr/services) sayfasına bak). Aylık tavan kimseyi onaylamaz. Sadece onaylı bir alıcının alabileceği tutarı daraltır.
+Alıcı, senin onayladığın bir adres. Onay, sen çıkarana kadar sürer: **Ödemeler** her alıcıyı bir *çıkar* düğmesiyle listeler. Ajanın kendi adresi de bir alıcıdır, çünkü float (ajanın kendi hesabındaki küçük bakiye) ona ödenir ([Ajanın ne satın alabilir](/tr/services) sayfasına bak). Aylık tavan kimseyi onaylamaz. Sadece onaylı bir alıcının alabileceği tutarı daraltır.
 
 ### Aylık tavan ve aylık bütçe
 
@@ -34,7 +34,7 @@ Alıcı, senin onayladığın bir adres. Onay, sen çıkarana kadar sürer: **Ö
 
 ### Leash
 
-Bir Leash çalışırken tek harcayıcı odur: ajanın anahtarı imzalar, başka anahtar imzalayamaz. Bir tavanı var (*En fazla*, 25 ile başlar) ve bir bitiş süresi (*Saat*, 720 ile başlar, yani 30 gün). Süre dolunca ya da sen iptal edince ajanın anahtarı artık ödeme yapamaz. Yeni bir Leash başlatırsan harcanan tutar sıfırlanır ve eskisinin yerini alır.
+Bir Leash çalışırken yalnız o harcayabilir: ajanın anahtarı imzalar, başka anahtar imzalayamaz. Bir tavanı var (*En fazla*, 25 ile başlar) ve bir bitiş süresi (*Saat*, 720 ile başlar, yani 30 gün). Süre dolunca ya da sen iptal edince ajanın anahtarı artık ödeme yapamaz. Yeni bir Leash başlatırsan harcanan tutar sıfırlanır ve eskisinin yerini alır.
 
 ### Görev bütçesi
 
@@ -69,7 +69,7 @@ Her zaman açık: tek ödeme sınırı, 24 saatlik sınır, onaylı alıcılar, 
 
 ## Kuralların kapsamadığı yerler
 
-- Float kontratın dışında. Servisler normal bir hesaptan ödeme alır; o yüzden ajan onlara kendi hesabındaki bir float'tan öder. Kontrat, o hesaba ne kadar para ulaşabileceğini ve ne zamana kadar kalabileceğini sınırlar. Ondan sonra para, harcanana ya da geri gönderilene kadar ajanındır.
+- Float kontratın dışında. Servisler normal bir hesaptan ödeme alır; o yüzden ajan onlara kendi hesabındaki bir float'tan öder. Kontrat, o hesaba ne kadar paranın, ne zamana kadar ulaşabileceğini sınırlar. Ondan sonra para, harcanana ya da geri gönderilene kadar ajanındır.
 - Hangi servisin satın alınacağı zincirin dışında belirlenir. Görev bütçesi adres sayar; katalogdaki servislerin hemen hepsi tek bir adrese öder. İzin verilen host'ları ve çağrı başına fiyat tavanını zincir değil, ajanın makinesindeki `eunomia-mcp` tutar.
 
 Bilinen sınırlamaların tam listesi için [Güvenlik](/tr/security) sayfasına bak.

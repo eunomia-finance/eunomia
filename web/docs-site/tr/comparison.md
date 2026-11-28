@@ -1,6 +1,6 @@
 # Karşılaştırma — Stellar'da ajan harcama politikası
 
-*Tarih: **2026-09-24**. Her satır, dayandığı sayfaya ya da koda bağlı ve hepsi o gün
+*Tarih: **2026-09-24** (Eunomia'nın kendi satırları: 2026-11-28). Her satır, dayandığı sayfaya ya da koda bağlı ve hepsi o gün
 açılıp bakıldı. Projeler hızlı değişiyor; bir satır yanlış ya da eskiyse bir issue ya da PR
 aç, düzeltmeleri merge ederiz.*
 
@@ -119,8 +119,10 @@ Satırların gösterdiği, dar haliyle:
   olarak ihtiyaç duyduğu izni üretiyor; Eunomia tek bir bütçe modeli sunuyor.
 - **Kurumsal kasa özellikleri.** Smart Treasury'nin çok imzacılı yönetişimi ve sürümlü
   politikaları.
-- **Üretim trafiği.** Nirium Temmuz'dan beri mainnet'te x402 ödemesi yapıyor; Eunomia'nın
-  mainnet betası daha yeni başlıyor.
+- **Üretim trafiği.** Nirium Temmuz'dan beri mainnet'te x402 ödemesi yapıyor. Eunomia'nın
+  mainnet betası 24 Ekim 2026'da açıldı; 28 Kasım'a kadar ekip dışından dört builder kasa
+  açıp servis ödemesi yaptı
+  ([kanıt](https://github.com/eunomia-finance/eunomia/blob/main/docs/EVIDENCE-SOW2.md)).
 - **Standartlarla uyum.** REAPP'in AP2 mandate biçimi.
 - **Transfer gizliliği.** SPP ve Confidential Tokens, Eunomia'nın ödemesinin token
   katmanında hâlâ gösterdiğini saklıyor.

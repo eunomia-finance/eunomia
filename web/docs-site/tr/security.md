@@ -63,9 +63,9 @@ bir sahiplik iddiasını saklıyor (uygulama, zincirdeki yöneticisi sen olmayan
 reddediyor; kontrat tarafındaki kontrol açık) · etkinlik telemetrisi sağlamlaştırıldı ama
 sunucu tarafında henüz ledger'a karşı doğrulanmıyor, o sayıları kanıt değil telemetri say ·
 itibar geçidi açıkken registry'nin kontrolcüsü alıcıları tam sınırlarla kabul edebilir
-(daha düşük bir sınır lazım) · **float kontratın dışında**: hizmetler ajanın kendi
+(daha düşük bir sınır lazım) · **float kontratın dışında**: servisler ajanın kendi
 hesabından ödenir (float, ajanın kendi hesabındaki küçük bakiye). Zincir ona ne kadarının
-ve ne zamana kadar ulaşabileceğini sınırlar; hangi hizmetin alındığını ise `eunomia-mcp`
+ve ne zamana kadar ulaşabileceğini sınırlar; hangi servisin alındığını ise `eunomia-mcp`
 ajanın makinesinde tutar. En kötü durum: onayladığın bütçenin, kastetmediğin bir şeye
 harcanması · ajanın anahtarı ajanın makinesindeki bir dosya ve ücretini kendisi öder:
 onu eline geçiren, sen iptal edene kadar Leash'in sınırına kadar harcayabilir · yatırma

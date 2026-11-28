@@ -58,7 +58,7 @@ her şey için bir tane. Sayfa yaptıkça listeler, zaten tamam olanı atlar:
 - ajanın hesabını cüzdanından 3 XLM ile aç (passkey sahibi XLM'i başka bir cüzdandan
   gönderir, çünkü akıllı cüzdan hesap açamaz);
 - kasanın ajanın kendi adresine ödeme yapmasına izin ver; görev parası ajana böyle ulaşır;
-- kutu işaretliyse hizmet kataloğunun ödeme adreslerini alıcı olarak onayla;
+- kutu işaretliyse servis kataloğunun ödeme adreslerini alıcı olarak onayla;
 - Leash'i başlat.
 
 Bir imzayı reddedersen düğmeye yeniden bas: kaldığı adımdan devam eder. Ajan, ajanın kendi
@@ -94,8 +94,8 @@ Kontrol et: `npx -y eunomia-mcp@0.3.6 status --treasury <C…>`. `canSpend: true
 | `list_allowed_payees` · `check_payee` | Kasanın kime ödeyeceği: kontratın event'lerinden yeniden kurulur ve zincirde yeniden doğrulanır; ya da tek bir adres için kesin cevap. |
 | `pay` | `to` + `amount`, ya da bir **x402** ödeme isteği (bir `402` cevabındaki `accepts[]` girdilerinden biri, kasanın varlığı cinsinden). Leash anahtarıyla imzalanır, onay penceresi yok. Ret bir hata değil: hangi aşamada reddedildiğiyle ve kontratın koduyla birlikte döner. |
 | `find_services` | ROZO MPP Router kataloğundaki ücretli API'ler (Stellar mainnet USDC): her birinin ne yaptığı, çağrı başına fiyatı, ödemenin gittiği adres ve ROZO'nun onu kendisinin kullanıp ödeyip ödemediği. Sormak ücretsiz. |
-| `fund_float` · `float_status` · `sweep_float` | Hizmetler, ajanın kendi hesabındaki küçük bir **float**'tan ödenir. `fund_float` oraya kasadan para taşır; bu sıradan bir `pay()`, yani bütün sınırlar geçerli. `float_status` içinde ne olduğunu ve ne alındığını gösterir, `sweep_float` kalanı kasaya geri yollar. |
-| `call_service` | Ücretli bir hizmete tek istek. Onun `402`'si float'tan ödenir; yalnızca Leash'in çalıştığı sürece, ajanın belirttiği fiyat tavanı, tek ödeme sınırı ve float içinde, ve yalnızca onayladığın bir alıcıya. Hizmetin cevabını ve ödemenin işlem hash'ini döner. |
+| `fund_float` · `float_status` · `sweep_float` | Servisler, ajanın kendi hesabındaki küçük bir **float**'tan ödenir. `fund_float` oraya kasadan para taşır; bu sıradan bir `pay()`, yani bütün sınırlar geçerli. `float_status` içinde ne olduğunu ve ne alındığını gösterir, `sweep_float` kalanı kasaya geri yollar. |
+| `call_service` | Ücretli bir servise tek istek. Onun `402`'si float'tan ödenir; yalnızca Leash'in çalıştığı sürece, ajanın belirttiği fiyat tavanı, tek ödeme sınırı ve float içinde, ve yalnızca onayladığın bir alıcıya. Servisin cevabını ve ödemenin işlem hash'ini döner. |
 | `request_budget` | Leash'in izin verdiğinden fazlasına ihtiyaç duyan bir görev için: uygulamada açıp tek imzayla onayladığın bir link; bir tutar, bir bitiş zamanı ve ulaşabileceği alıcılar. |
 | `request_exception` · `check_exception` | Kurallar hayır dediğinde ajan sana sorar. İstek, ajanın kendi Stellar hesabındaki bir veri kaydı; arada sunucu yok ve **Ajan** sayfanda görünür. Sıradan bir zincir işlemiyle çözersin (alıcıyı onayla, sınırı yükselt, daha büyük bir Leash başlat). Ajan `approved` görür ve öder. |
 

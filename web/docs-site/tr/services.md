@@ -6,9 +6,9 @@ Servis satın almak, [Ajanını bağla](/tr/connect-your-agent) sayfasındaki ar
 
 ## Katalog
 
-Katalog ROZO MPP Router: Stellar mainnet'te USDC kabul eden ücretli HTTP API'leri. Ajan kataloğu `find_services` ile arar (ücretsiz). `query`, `category` ve `verifiedOnly` ile filtreleyebilir, 1 ile 25 arası sonuç isteyebilirsin. Her sonuçta çağrılacak `url` ve `method`, fiyat, ödemenin gittiği adres (`payTo`) ve ROZO'nun o rotadan kendisinin ödeme yapıp yapmadığı var.
+Katalog ROZO MPP Router: Stellar mainnet'te USDC kabul eden ücretli HTTP API'leri. Ajan kataloğu `find_services` ile arar (ücretsiz). `query`, `category` ve `verifiedOnly` ile filtreleyebilir, 1 ile 25 arası sonuç isteyebilirsin. Her sonuçta çağrılacak `url` ve `method`, fiyat, ödemenin gittiği adres (`payTo`) ve ROZO'nun o uçtan kendisinin ödeme yapıp yapmadığı var.
 
-Rotaların hemen hepsi tek bir router adresine öder. Uygulama, Stellar veri rotaları için ikinci bir adres de biliyor. Ajan bir rotaya ancak `payTo` adresi kasanda onaylı bir alıcıysa ödeme yapabilir.
+Uçların hemen hepsi tek bir router adresine öder. Uygulama, Stellar veri uçları için ikinci bir adres de biliyor. Ajan bir uca ancak `payTo` adresi kasanda onaylı bir alıcıysa ödeme yapabilir.
 
 ## Float neden var
 
@@ -69,9 +69,9 @@ Servis imzalı bir ödemeyi alıp tahsilat bildirmezse sonuçta `paymentHandedOv
 
 ## Kendimizin ödediği fiyatlar
 
-Ajanlar bu rotalardan mainnet'te ödeme yaptı ve çağrılar tamamlandı. İşlemler repodaki `docs/EVIDENCE-SOW2.md` dosyasında.
+Ajanlar bu uçlardan mainnet'te ödeme yaptı ve çağrılar tamamlandı. İşlemler repodaki `docs/EVIDENCE-SOW2.md` dosyasında.
 
-| Rota | Ne yapar | Çağrı başı fiyat (USDC) |
+| Uç | Ne yapar | Çağrı başı fiyat (USDC) |
 | --- | --- | --- |
 | `firecrawl_scrape` | Bir web sayfasını okur | 0.002 |
 | `fal_flux_schnell` | Görsel üretir | 0.003 |
@@ -79,15 +79,15 @@ Ajanlar bu rotalardan mainnet'te ödeme yaptı ve çağrılar tamamlandı. İşl
 
 ## Katalogda var, bizim almadıklarımız
 
-| Rota | Çağrı başı fiyat (USDC) |
+| Uç | Çağrı başı fiyat (USDC) |
 | --- | --- |
 | `stablephone_call` | 0.54 |
 | `stabletravel_flights_search` | 0.054 |
 | `stableemail_send` | 0.02 |
 | `suno_suno_generate-music` | 0.105 |
 
-Bu fiyatlar 28 Kasım 2026'da katalogdan okundu. Katalogda o gün, 83 sağlayıcıdan Stellar'da ödenebilen 445 rota listeleniyordu.
+Bu fiyatlar 28 Kasım 2026'da katalogdan okundu. Katalogda o gün, 83 sağlayıcıdan Stellar'da ödenebilen 445 uç listeleniyordu.
 
-Listede olması çalıştığı anlamına gelmez. 28 Kasım 2026'da bir geliştiricinin ajanı telefon arama rotasını denedi. Servis aramayı tamamlamadı, hiçbir ödeme tahsil edilmedi ve float'ın tamamı kasaya geri döndü.
+Listede olması çalıştığı anlamına gelmez. 28 Kasım 2026'da bir geliştiricinin ajanı telefon araması ucunu denedi. Servis aramayı tamamlamadı, hiçbir ödeme tahsil edilmedi ve float'ın tamamı kasaya geri döndü.
 
 Bitrefill üzerinden hediye kartı almak planlandı ama henüz canlı değil.

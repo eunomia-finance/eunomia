@@ -15,8 +15,10 @@ export default defineConfig({
   // the index was reachable. cleanUrls emits "try-it/index.html", which those links resolve to.
   cleanUrls: true,
   lastUpdated: true,
-  // single-appearance docs: the cream identity is the docs' one look
+  // single-appearance docs: ivory paper is the docs' one look; code sits in dark forest blocks
   appearance: false,
+  // one syntax theme, a dark one: the code blocks are forest, not paper
+  markdown: { theme: "github-dark" },
   // `head` hrefs are emitted literally, so "/favicon.svg" reaches the app's own brand
   // files at the origin root. themeConfig.logo is different: VitePress prepends `base`
   // to it, so its "/favicon.svg" resolves to "/docs/favicon.svg" — that file must exist
@@ -29,13 +31,13 @@ export default defineConfig({
       "link",
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Questrial&family=Geist:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Questrial&family=Kalnia:wght@500&family=Geist:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap",
       },
     ],
     ["link", { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }],
     ["link", { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon.png" }],
     ["link", { rel: "apple-touch-icon", href: "/apple-touch-icon.png" }],
-    ["meta", { name: "theme-color", content: "#FCFFD5" }],
+    ["meta", { name: "theme-color", content: "#F4EFE6" }],
     ["meta", { property: "og:type", content: "website" }],
     ["meta", { property: "og:site_name", content: `${NAME} Docs` }],
     ["meta", { property: "og:image", content: "https://eunomia.finance/og.png" }],

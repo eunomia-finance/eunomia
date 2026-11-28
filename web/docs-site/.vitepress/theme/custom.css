@@ -1,78 +1,236 @@
 /* ============================================================================
-   Eunomia docs theme — the same identity tokens as the app, mapped onto
-   VitePress variables. Source of truth: web/src/components/landing.css
-   (and the contrast measurements in web/docs/design/palette-preview.html).
+   Eunomia docs theme — the app's identity mapped onto VitePress variables.
+   Palette: Forest #1F3A2E · Ivory #F4EFE6 · Champagne Gold #C9A86A (the same
+   three as web/src/components/prism/prism.css and the app shell).
 
-   Rules carried over from those measurements:
-   - --green (#a2cb28) is FILL ONLY on cream (1.84:1) — it never carries text.
-     Text accents are ink (#223e05) or red (#a62021, 7.16:1).
-   - Text ON green is always ink (6.31:1).
-   The docs are single-appearance (appearance: false in config) — cream only.
+   Two rules the palette forces:
+   - Gold never carries text on ivory (about 2:1). It is a line or a fill: the
+     underline of a link, the bar beside the page you are on, a button's face.
+     Text on gold is always forest ink.
+   - Text is forest ink (#16291F on ivory is about 13:1); quieter text is the
+     same ink mixed toward the paper, never grey.
+   The docs are single-appearance (appearance: false in config): ivory paper,
+   with code set in dark forest blocks.
    ========================================================================== */
 
 :root {
+  --eu-forest: #1f3a2e;
+  --eu-forest-deep: #14261d;
+  --eu-ink: #16291f;
+  --eu-ivory: #f4efe6;
+  --eu-ivory-2: #ece5d8; /* sidebar, table heads */
+  --eu-gold: #c9a86a;
+  --eu-gold-deep: #8a6a2c; /* gold dark enough to be read on ivory, 4.9:1 */
+
   /* surfaces */
-  --vp-c-bg: #fcffd5;
-  --vp-c-bg-alt: #f4fadc;   /* sidebar */
-  --vp-c-bg-elv: #f4fadc;
-  --vp-c-bg-soft: #f4fadc;
+  --vp-c-bg: var(--eu-ivory);
+  --vp-c-bg-alt: var(--eu-ivory-2);
+  --vp-c-bg-elv: #faf7f1;
+  --vp-c-bg-soft: var(--eu-ivory-2);
 
   /* text */
-  --vp-c-text-1: #223e05;
-  --vp-c-text-2: #55693f;
-  --vp-c-text-3: #55693f;
+  --vp-c-text-1: var(--eu-ink);
+  --vp-c-text-2: #4a5a50;
+  --vp-c-text-3: #6b786f;
 
   /* lines */
-  --vp-c-divider: rgba(34, 62, 5, 0.16);
-  --vp-c-border: rgba(34, 62, 5, 0.16);
-  --vp-c-gutter: rgba(34, 62, 5, 0.16);
+  --vp-c-divider: rgba(22, 41, 31, 0.14);
+  --vp-c-border: rgba(22, 41, 31, 0.2);
+  --vp-c-gutter: rgba(22, 41, 31, 0.14);
 
-  /* brand: 1=link text, 2=hover text, 3=solid fill, soft=subtle bg */
-  --vp-c-brand-1: #a62021;
-  --vp-c-brand-2: #8a1b1c;
-  --vp-c-brand-3: #a2cb28;
-  --vp-c-brand-soft: rgba(162, 203, 40, 0.18);
+  /* brand: 1 = link text, 2 = hover text, 3 = solid fill, soft = subtle bg */
+  --vp-c-brand-1: var(--eu-forest);
+  --vp-c-brand-2: var(--eu-forest-deep);
+  --vp-c-brand-3: var(--eu-gold);
+  --vp-c-brand-soft: rgba(201, 168, 106, 0.2);
 
-  /* buttons: green is a fill, ink rides on top */
-  --vp-button-brand-bg: #a2cb28;
-  --vp-button-brand-text: #223e05;
+  /* buttons: gold is the face, ink rides on top */
+  --vp-button-brand-bg: var(--eu-gold);
+  --vp-button-brand-text: var(--eu-ink);
   --vp-button-brand-border: transparent;
-  --vp-button-brand-hover-bg: #b8dd4a;
-  --vp-button-brand-hover-text: #223e05;
+  --vp-button-brand-hover-bg: #d6b97f;
+  --vp-button-brand-hover-text: var(--eu-ink);
   --vp-button-brand-hover-border: transparent;
-  --vp-button-brand-active-bg: #8fb422;
-  --vp-button-brand-active-text: #223e05;
+  --vp-button-brand-active-bg: #b9975a;
+  --vp-button-brand-active-text: var(--eu-ink);
   --vp-button-brand-active-border: transparent;
 
-  /* code */
-  --vp-code-block-bg: rgba(34, 62, 5, 0.06);
-  --vp-c-tip-1: var(--vp-c-brand-1);
-  --vp-c-tip-2: var(--vp-c-brand-2);
-  --vp-c-tip-3: var(--vp-c-brand-3);
-  --vp-c-tip-soft: var(--vp-c-brand-soft);
+  /* code: inline on paper, blocks in forest */
+  --vp-code-color: var(--eu-forest);
+  --vp-code-bg: rgba(31, 58, 46, 0.08);
+  --vp-code-block-bg: var(--eu-forest-deep);
+  --vp-code-block-color: #e9e4d9;
+  --vp-code-block-divider-color: rgba(244, 239, 230, 0.14);
+  --vp-code-line-number-color: rgba(244, 239, 230, 0.4);
+  --vp-code-copy-code-bg: #1c3327;
+  --vp-code-copy-code-hover-bg: #244232;
+  --vp-code-copy-code-border-color: rgba(244, 239, 230, 0.16);
+  --vp-code-copy-code-hover-border-color: rgba(244, 239, 230, 0.3);
+  --vp-code-copy-code-active-text: #e9e4d9;
+  --vp-code-lang-color: rgba(244, 239, 230, 0.45);
 
-  /* type: landing identity — Questrial headings, Geist body */
+  /* callouts keep to the palette */
+  --vp-c-tip-1: var(--eu-forest);
+  --vp-c-tip-2: var(--eu-forest-deep);
+  --vp-c-tip-3: var(--eu-gold);
+  --vp-c-tip-soft: rgba(201, 168, 106, 0.18);
+  --vp-custom-block-tip-code-bg: rgba(31, 58, 46, 0.08);
+
+  /* the bar the header sits in, and the search box */
+  --vp-nav-bg-color: rgba(244, 239, 230, 0.92);
+  --vp-sidebar-bg-color: var(--eu-ivory-2);
+  --vp-local-search-bg: #faf7f1;
+  --vp-local-search-result-selected-bg: var(--eu-ivory-2);
+  --vp-local-search-highlight-bg: var(--eu-gold);
+  --vp-local-search-highlight-text: var(--eu-ink);
+
+  /* type: Questrial headings, Geist body, JetBrains Mono for code */
   --vp-font-family-base: "Geist", system-ui, -apple-system, sans-serif;
   --vp-font-family-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
-/* landing sets its own selection because the browser default blue-violet
-   belongs to no palette on these pages — same choice here */
+/* the browser's blue-violet selection belongs to no palette on these pages */
 ::selection {
-  background: #a2cb28;
-  color: #223e05;
+  background: var(--eu-gold);
+  color: var(--eu-ink);
 }
 ::-moz-selection {
-  background: #a2cb28;
-  color: #223e05;
+  background: var(--eu-gold);
+  color: var(--eu-ink);
 }
 
-/* headings wear the landing's display face */
+/* headings wear the display face; the name in the header is the wordmark's serif */
 .VPDoc h1,
 .VPDoc h2,
 .VPDoc h3,
 .VPDoc h4,
-.VPSidebarItem .text,
-.VPNavBarTitle .title {
+.VPSidebarItem .text {
   font-family: "Questrial", "Geist", system-ui, sans-serif;
+}
+.VPDoc h1 {
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+}
+.VPDoc h2 {
+  letter-spacing: -0.012em;
+  border-top-color: rgba(22, 41, 31, 0.14);
+}
+.VPNavBarTitle .title {
+  font-family: "Kalnia", Georgia, serif;
+  font-weight: 500;
+  font-size: 19px;
+  letter-spacing: -0.014em;
+}
+
+/* a link is ink with a gold line under it — the gold is never the text */
+.vp-doc a {
+  color: var(--eu-forest);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--eu-gold);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.2s, color 0.2s;
+}
+.vp-doc a:hover {
+  color: var(--eu-forest-deep);
+  text-decoration-color: var(--eu-forest);
+}
+
+/* the page you are on: ink, with the gold bar that stands for the limit */
+.VPSidebarItem.is-active > .item .text,
+.VPSidebarItem.is-active > .item .link > .text {
+  color: var(--eu-ink) !important;
+  font-weight: 600;
+}
+.VPSidebarItem.level-1.is-active > .item > .indicator,
+.VPSidebarItem.level-0.is-active > .item > .indicator {
+  background-color: var(--eu-gold);
+}
+.VPSidebarItem.level-0 > .item > .text,
+.VPSidebarItem.level-0 > .item .text {
+  letter-spacing: 0.01em;
+}
+.VPSidebar .group + .group {
+  border-top-color: rgba(22, 41, 31, 0.12);
+}
+.VPDocAsideOutline .outline-marker {
+  background-color: var(--eu-gold);
+}
+.VPDocAsideOutline .outline-link.active {
+  color: var(--eu-ink);
+  font-weight: 600;
+}
+.VPNavBarMenuLink:hover,
+.VPNavBarMenuLink.active {
+  color: var(--eu-gold-deep);
+}
+
+/* tables: a quiet head, hairlines, no zebra — the drawings on the landing page set this tone */
+.vp-doc table {
+  border-collapse: collapse;
+  font-size: 14.5px;
+}
+.vp-doc tr,
+.vp-doc tr:nth-child(2n) {
+  background-color: transparent;
+  border-top: 1px solid rgba(22, 41, 31, 0.14);
+}
+.vp-doc th {
+  background-color: var(--eu-ivory-2);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #4a5a50;
+  text-align: left;
+}
+.vp-doc th,
+.vp-doc td {
+  border: 1px solid rgba(22, 41, 31, 0.14);
+}
+
+/* code blocks: forest, square-shouldered, with the copy button in the same tone */
+.vp-doc div[class*="language-"] {
+  border-radius: 12px;
+}
+.vp-doc :not(pre) > code {
+  border-radius: 5px;
+  padding: 2px 6px;
+  font-size: 0.86em;
+}
+.vp-doc a > code {
+  color: var(--eu-forest);
+}
+
+.vp-doc blockquote {
+  border-left: 2px solid var(--eu-gold);
+  color: #4a5a50;
+}
+.vp-doc hr {
+  border-top-color: rgba(22, 41, 31, 0.14);
+}
+
+/* the footer links between pages */
+.VPDocFooter .pager-link {
+  border-color: rgba(22, 41, 31, 0.2);
+  background: #faf7f1;
+}
+.VPDocFooter .pager-link:hover {
+  border-color: var(--eu-gold);
+}
+.VPDocFooter .pager-link .title {
+  color: var(--eu-forest);
+}
+.VPDocFooter .edit-link-button,
+.VPDocFooter .edit-link-button:hover {
+  color: var(--eu-gold-deep);
+}
+
+/* the search button in the header */
+.DocSearch-Button,
+.VPNavBarSearchButton {
+  background: #faf7f1;
+  border: 1px solid rgba(22, 41, 31, 0.14);
 }
