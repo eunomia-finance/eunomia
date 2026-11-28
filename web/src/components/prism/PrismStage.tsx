@@ -11,9 +11,11 @@ import { useLang } from "../../lib/i18n";
 import { MARK_VIEWBOX, markShapes } from "../../lib/mark";
 import EunomiaMark from "../EunomiaMark";
 import { landingContent, sceneContent, type LandingContent } from "./content";
-import { CommandBox, FooterLinks, LangToggle, OpenButton, RefusalMeter } from "./parts";
+import { RefusalMeter, RuleDiagram } from "./diagrams";
+import { drawMeter, drawRule } from "./drawings";
+import { FooterLinks, GuideFlow, LangToggle, OpenButton, ProofNote, Shelves } from "./parts";
 import { createPrismScene, type PrismScene } from "./scene";
-import { ACT_ANCHOR, TRACK_VH, actIndex, clamp, cues, eOut, lerp, type Cues } from "./timeline";
+import { ACT, ACT_ANCHOR, TRACK_VH, actIndex, clamp, cues, eOut, lerp, type Cues } from "./timeline";
 import "./prism.css";
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
@@ -54,8 +56,11 @@ export default function PrismStage({ onEnter }: { onEnter: () => void }) {
     const title = el.querySelector<HTMLElement>("[data-el=cap-title]");
     const sub = el.querySelector<HTMLElement>("[data-el=cap-sub]");
     const count = el.querySelector<HTMLElement>("[data-el=cap-count]");
-    if (!title || !sub || !count) return;
+    const tag = el.querySelector<HTMLElement>("[data-el=cap-tag]");
+    if (!title || !sub || !count || !tag) return;
     count.textContent = `${pad2(i + 1)} / ${pad2(contentRef.current.services.cards.length)}`;
+    tag.textContent = card.paid ? contentRef.current.services.tagPaid : contentRef.current.services.tagListed;
+    tag.classList.toggle("is-paid", card.paid);
     sub.textContent = contentRef.current.services.priceLine(card);
     title.replaceChildren(
       ...[...card.name].map((ch) => {
@@ -102,21 +107,27 @@ export default function PrismStage({ onEnter }: { onEnter: () => void }) {
     document.documentElement.classList.add("pz-locked");
 
     const collect = () => ({
-      hero: qa("[data-el=hero]"),
+      hero: q("[data-el=hero]"),
+      claim: q("[data-el=claim]"),
+      claimLines: qa("[data-el=claim-line]"),
       cap: q("[data-el=cap]"),
       more: q("[data-el=more]"),
       rail: q("[data-el=rail]"),
       railItems: qa("[data-el=rail] button"),
       rules: qa("[data-el=rule]"),
+      ruleDraws: qa("[data-el=rule]").map((n) => n.querySelector<SVGSVGElement>("svg.pz-dg")),
       proofBox: q("[data-el=proof]"),
+      sheet: q("[data-el=sheet]"),
       proofLines: qa("[data-el=proof-line]"),
-      proofRows: qa("[data-el=proof-row]"),
-      proofMeter: q("[data-el=proof-meter]"),
-      stamp: qa("[data-el=stamp] span"),
+      proofDraw: q("[data-el=proof-draw]"),
+      proofBody: q("[data-el=proof-body]"),
+      meter: el.querySelector<SVGSVGElement>("[data-el=proof-draw] svg.pz-dg"),
+      stamp: q("[data-el=stamp]"),
+      proofNotes: qa("[data-el=proof-note]"),
       next: q("[data-el=next]"),
+      shelves: qa("[data-el=shelf]"),
       call: q("[data-el=call]"),
       callUi: q("[data-el=call-ui]"),
-      callLines: qa("[data-el=call-lines] i"),
       foot: q("[data-el=foot]"),
     });
     let layers = collect();
@@ -134,43 +145,57 @@ export default function PrismStage({ onEnter }: { onEnter: () => void }) {
     const ui = { v: 0 }; // the hero controls wait for the intro
 
     const paint = (k: Cues, s: number) => {
-      // another language can change how many letters the stamp has: look the layers up again
+      // the content changed under the layers: look them up again
       if (stale.current) {
         stale.current = false;
         layers = collect();
         act = -1;
       }
       el.classList.toggle("is-light", k.light);
-      layers.hero.forEach((n, i) => show(n, k.heroUi * ui.v, 10 + i * 4));
+      show(layers.hero, k.heroUi * ui.v, 12);
+
+      // services: the claim first, line by line; then the caption of the card in the centre
+      show(layers.claim, k.claim, 16);
+      layers.claimLines.forEach((n, i) => wipe(n, eOut(clamp(k.claim * 1.5 - i * 0.2))));
       show(layers.cap, k.caption);
-      show(layers.more, k.caption, 6);
+      show(layers.more, Math.max(k.caption, k.claim), 6);
       if (k.caption > 0) setCaption(clamp(Math.round(k.card), 0, contentRef.current.services.cards.length - 1));
+
       // the rail steps aside for the hero's controls and for the call's, which stand where it does
-      show(layers.rail, clamp((s - 0.8) / 0.3) * (1 - clamp((s - 11.4) / 0.3)), 0);
+      show(layers.rail, clamp((s - 0.8) / 0.3) * (1 - clamp((s - ACT.call - 0.35) / 0.3)), 0);
       const now = actIndex(s);
       if (now !== act) {
         act = now;
         layers.railItems.forEach((n, i) => n.classList.toggle("is-on", i === now));
       }
-      layers.rules.forEach((n, i) => show(n, k.rule[i], 22));
 
-      // proof: the two headline lines wipe in, then the rows; everything wipes out together
-      if (layers.proofBox) layers.proofBox.style.visibility = k.proof[0] > 0 && k.proofOut < 1 ? "visible" : "hidden";
-      layers.proofLines.forEach((n, i) => wipe(n, eOut(k.proof[i] ?? 0), k.proofOut));
-      layers.proofRows.forEach((n, i) => show(n, eOut(k.proof[3 + i] ?? 0) * (1 - k.proofOut), 16));
-      show(layers.proofMeter, eOut(k.proof[3]) * (1 - k.proofOut), 16);
-      layers.stamp.forEach((n, i) => {
-        n.style.opacity = clamp((k.refused * layers.stamp.length * 1.15 - i) / 1.5).toFixed(3);
+      // rules: one at a time, each with its drawing played as far as the scroll has gone
+      layers.rules.forEach((n, i) => {
+        show(n, k.rule[i], 22);
+        if (k.rule[i] > 0) drawRule(layers.ruleDraws[i], k.rulePlay[i]);
       });
 
+      // proof: the sheet, its heading wiped in line by line, the drawing, the stamp, the notes
+      const stay = 1 - k.proofOut;
+      if (layers.proofBox) layers.proofBox.style.visibility = k.proof[0] > 0 && k.proofOut < 1 ? "visible" : "hidden";
+      if (layers.sheet) layers.sheet.style.setProperty("--frame", (eOut(k.proof[0]) * stay).toFixed(3));
+      layers.proofLines.forEach((n, i) => wipe(n, eOut(k.proof[i] ?? 0), k.proofOut));
+      show(layers.proofDraw, eOut(k.proof[3]) * stay, 16);
+      show(layers.proofBody, eOut(k.proof[3]) * stay, 12);
+      if (k.proof[3] > 0) drawMeter(layers.meter, k.meter);
+      if (layers.stamp) {
+        layers.stamp.style.opacity = (k.stamp * stay).toFixed(3);
+        layers.stamp.style.transform = `rotate(-7deg) scale(${lerp(1.9, 1, eOut(k.stamp)).toFixed(3)})`;
+      }
+      layers.proofNotes.forEach((n, i) => show(n, eOut(k.proof[4 + i] ?? 0) * stay, 16));
+
+      // next: the shelves fill one after another
       show(layers.next, k.next, 18);
+      layers.shelves.forEach((n, i) => show(n, eOut(clamp(k.nextPlay * 2.2 - i * 0.15)), 14));
 
       if (layers.call) layers.call.style.visibility = k.markIn > 0 ? "visible" : "hidden";
-      layers.callLines.forEach((n, i) => {
-        n.style.transform = `scaleY(${eOut(clamp(k.callLines * 1.4 - i * 0.025)).toFixed(3)})`;
-      });
       show(layers.callUi, k.callUi, 18);
-      show(layers.foot, clamp(k.callUi * 1.5 - 0.5), 12);
+      show(layers.foot, k.footer, 16);
     };
 
     const frame = (now: number) => {
@@ -345,94 +370,131 @@ export default function PrismStage({ onEnter }: { onEnter: () => void }) {
       {/* The sentence itself is drawn in the scene, where the glass can bend it. */}
       <h1 className="pz-sr">{c.hero.sentence.join(" ")}</h1>
 
-      <div className="pz__hero-a pz-fx" data-el="hero">
-        <div className="pz__badges">
-          <span className="pz-badge pz-badge--live">
-            <i />
-            {c.hero.live}
-          </span>
-          <span className="pz-badge">{c.hero.cap}</span>
+      {/* the hero: what it is and the door on the left; the four steps to a paying agent
+          across the bottom, one of them open on the right */}
+      <div className="pz__hero pz-fx" data-el="hero">
+        <div className="pz__hero-a">
+          <div className="pz__badges">
+            <span className="pz-badge pz-badge--live">
+              <i />
+              {c.hero.live}
+            </span>
+            <span className="pz-badge">{c.hero.cap}</span>
+          </div>
+          <p className="pz__lede">{c.hero.lede}</p>
+          <div className="pz__actions">
+            <OpenButton c={c} onEnter={onEnter} />
+            <a className="pz-btn pz-btn--line" href="/docs/">
+              {c.hero.docs}
+            </a>
+          </div>
         </div>
-        <p className="pz__lede">{c.hero.lede}</p>
-        <div className="pz__actions">
-          <OpenButton c={c} onEnter={onEnter} />
-          <a className="pz-btn pz-btn--line" href="/docs/">
-            {c.hero.docs}
-          </a>
-        </div>
-      </div>
-      <div className="pz__hero-b pz-fx" data-el="hero">
-        <CommandBox c={c} />
-        <div className="pz__with pz-mono">
-          <span>{c.hero.worksWith}</span>
-          <b>Claude Code</b>
-          <b>Claude Desktop</b>
-          <b>Cursor</b>
-        </div>
+        <GuideFlow c={c} />
       </div>
 
-      {/* services: the caption under the card in the centre */}
+      {/* services: the claim, then the caption under the card in the centre */}
+      <div className="pz__claim pz-fx" data-el="claim">
+        <div className="pz__eyebrow pz-mono">
+          <span className="pz__num">02</span>
+          {c.services.eyebrow}
+        </div>
+        <h2>
+          {c.services.claim.map((line, i) => (
+            <span data-el="claim-line" key={i}>
+              {line}
+            </span>
+          ))}
+        </h2>
+        <p>{c.services.claimSub}</p>
+      </div>
       <div className="pz__cap pz-fx" data-el="cap" aria-live="polite">
         <div className="pz__eyebrow pz-mono">
           <span className="pz__num">02</span>
           {c.services.eyebrow}
           <span data-el="cap-count" />
+          <span className="pz-tag" data-el="cap-tag" />
         </div>
         <h2 data-el="cap-title" />
         <div className="pz__cap-sub pz-mono" data-el="cap-sub" />
       </div>
       <div className="pz__more pz-fx pz-mono" data-el="more">
-        {c.services.more}
+        <b>{c.services.count}</b>
+        <span>{c.services.legend}</span>
+        <span>{c.services.source}</span>
       </div>
 
-      {/* rules: one block at a time, while the words flow behind */}
+      {/* rules: one at a time — the words on the left, the rule drawn on the right, while
+          the rule's own word flows behind */}
       {c.rules.items.map((r, i) => (
         <div className="pz__rule pz-fx" data-el="rule" key={i}>
-          <div className="pz__eyebrow pz-mono">
-            <span className="pz__num">03</span>
-            {c.rules.eyebrow}
-            <span>
-              {pad2(i + 1)} / {pad2(c.rules.items.length)}
-            </span>
+          <div className="pz__rule-text">
+            <div className="pz__eyebrow pz-mono">
+              <span className="pz__num">03</span>
+              {c.rules.eyebrow}
+            </div>
+            <h3>{r.title}</h3>
+            <p>{r.body}</p>
+            <div className="pz__rule-ticks pz-mono" aria-hidden="true">
+              {c.rules.items.map((_, n) => (
+                <i key={n} className={n === i ? "is-on" : ""} />
+              ))}
+              <span>
+                {pad2(i + 1)} / {pad2(c.rules.items.length)}
+              </span>
+            </div>
           </div>
-          <h3>{r.title}</h3>
-          <p>{r.body}</p>
+          <div className="pz__rule-draw">
+            <RuleDiagram i={i} rule={r} c={c} />
+          </div>
         </div>
       ))}
 
-      {/* proof: on ivory */}
+      {/* proof: one sheet on ivory — the refusal drawn and stamped, three notes under it */}
       <div className="pz__proof pz-fx" data-el="proof">
-        <div className="pz__eyebrow pz-mono" data-el="proof-line">
-          <span className="pz__num">04</span>
-          {c.proof.eyebrow}
-        </div>
-        <h2>
-          {c.proof.headline.map((line, i) => (
-            <span className="pz__lbl" data-el="proof-line" key={i}>
-              {line}
-            </span>
-          ))}
-        </h2>
-        <div className="pz__rows">
-          {c.proof.rows.map((r, i) => (
-            <div className="pz__row" data-el="proof-row" key={i}>
-              <span className="pz-mono">{r.label}</span>
-              <p>
-                {r.body}{" "}
-                <a href={r.link.href} target="_blank" rel="noreferrer">
-                  {r.link.text} ↗
-                </a>
+        <div className="pz-sheet" data-el="sheet">
+          <i className="pz-sheet__c" />
+          <i className="pz-sheet__c" />
+          <i className="pz-sheet__c" />
+          <i className="pz-sheet__c" />
+          <div className="pz-sheet__top">
+            <div className="pz-sheet__lead">
+              <div className="pz__eyebrow pz-mono" data-el="proof-line">
+                <span className="pz__num">04</span>
+                {c.proof.eyebrow}
+              </div>
+              <h2>
+                {c.proof.headline.map((line, i) => (
+                  <span className="pz__lbl" data-el="proof-line" key={i}>
+                    {line}
+                  </span>
+                ))}
+              </h2>
+              <p className="pz-sheet__body" data-el="proof-body">
+                {c.proof.refused.body}
               </p>
             </div>
-          ))}
-        </div>
-        <div className="pz__meter" data-el="proof-meter">
-          <RefusalMeter c={c} />
-        </div>
-        <div className="pz__stamp" data-el="stamp" aria-hidden="true">
-          {[...c.proof.stamp].map((ch, i) => (
-            <span key={i}>{ch}</span>
-          ))}
+            <div className="pz-sheet__draw" data-el="proof-draw">
+              <div className="pz-sheet__rec pz-mono">
+                <span>{c.proof.record}</span>
+                <a href={c.proof.refused.link.href} target="_blank" rel="noreferrer">
+                  tx {c.proof.refused.link.text} ↗
+                </a>
+              </div>
+              <div className="pz-sheet__meter">
+                <RefusalMeter c={c} />
+                <div className="pz-stamp" data-el="stamp" aria-hidden="true">
+                  {c.proof.stamp}
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="pz-sheet__notes">
+            {c.proof.notes.map((r, i) => (
+              <div className="pz-sheet__note" data-el="proof-note" key={i}>
+                <ProofNote row={r} />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -443,24 +505,13 @@ export default function PrismStage({ onEnter }: { onEnter: () => void }) {
           {c.next.eyebrow}
         </div>
         <h2>{c.next.title}</h2>
-        <div className="pz__ghosts">
-          {c.next.items.map((name, i) => (
-            <div className="pz__ghost" key={i}>
-              <span className="pz-mono">{c.next.soon}</span>
-              <b>{name}</b>
-            </div>
-          ))}
-        </div>
-        <p>{c.next.note}</p>
+        <p className="pz__next-lede">{c.next.lede}</p>
+        <Shelves c={c} />
+        <p className="pz__next-note">{c.next.note}</p>
       </div>
 
       {/* the call */}
       <div className="pz__call pz-fx" data-el="call">
-        <div className="pz__vlines" data-el="call-lines" aria-hidden="true">
-          {[4, 9, 10.5, 27, 31, 33, 44, 52, 58, 60.5, 64, 71, 83, 85, 88, 96].map((x) => (
-            <i key={x} style={{ left: `${x}vw` }} />
-          ))}
-        </div>
         <div className="pz__call-ui" data-el="call-ui">
           <h2>{c.call.title}</h2>
           <p className="pz__lede">{c.call.lede}</p>

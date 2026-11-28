@@ -23,6 +23,8 @@ export interface ServiceCard {
   route: string;
   /** USDC per call, as the catalog prints it */
   price: string;
+  /** we have paid through this route on mainnet ourselves; false = it is only listed */
+  paid: boolean;
 }
 
 export interface SceneContent {
@@ -36,6 +38,9 @@ export interface SceneContent {
   /** small labels drawn on the cards */
   perCall: string;
   source: string;
+  /** the two words a card is stamped with: bought by us, or only listed */
+  tagPaid: string;
+  tagListed: string;
 }
 
 /** Values the intro animates before scrolling takes over. */
@@ -66,6 +71,9 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p*=2.02;a*=
  *  sits at the cylinder's centre looking down -z, which is u = 0.5; the strip is laid twice
  *  round, so that is one whole strip — no offset. */
 const RULES_FRONT = 0;
+
+/** How far above the middle the hero sentence stands, in world units (the screen is 6.3 tall). */
+const HERO_LIFT = 0.7;
 
 const PASS_VS = `varying vec2 vUv; void main(){vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
 
@@ -166,9 +174,31 @@ function cardTexture(card: ServiceCard, index: number, total: number, content: S
   ctx.font = `500 28px "JetBrains Mono", ui-monospace, monospace`;
   ctx.fillStyle = "rgba(244,239,230,.62)";
   ctx.textAlign = "left";
-  ctx.fillText(`${String(index + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`, pad, pad + 22);
-  ctx.textAlign = "right";
-  ctx.fillText(card.route, w - pad, pad + 22);
+  ctx.fillText(`${String(index + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}  ·  ${card.route}`, pad, pad + 22);
+  // bought by us, or only listed: a filled tag for the first, an outline for the second
+  {
+    const tag = card.paid ? content.tagPaid : content.tagListed;
+    ctx.font = `600 26px "JetBrains Mono", ui-monospace, monospace`;
+    const tw = ctx.measureText(tag).width;
+    const bw = tw + 44;
+    const bh = 50;
+    const bx = w - pad - bw;
+    const by = pad - 12;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, bh, 25);
+    if (card.paid) {
+      ctx.fillStyle = GOLD;
+      ctx.fill();
+      ctx.fillStyle = "#16291F";
+    } else {
+      ctx.strokeStyle = "rgba(244,239,230,.5)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = "rgba(244,239,230,.8)";
+    }
+    ctx.textAlign = "center";
+    ctx.fillText(tag, bx + bw / 2, by + 35);
+  }
 
   // the price — the one large thing on the card
   ctx.textAlign = "left";
@@ -456,8 +486,28 @@ export function createPrismScene(canvas: HTMLCanvasElement, initial: SceneConten
 
   /* ---------------- the mark, for the last act ---------------- */
   const markGeo = markGeometry();
-  const markBodyMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(IVORY), roughness: 0.34, clearcoat: 1, emissive: new THREE.Color(IVORY), emissiveIntensity: 0.07 });
-  const markLimitMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(GOLD), roughness: 0.28, metalness: 0.5, clearcoat: 1, emissive: new THREE.Color(GOLD), emissiveIntensity: 0.12 });
+  // Glass, like the prism it started as: it has no light of its own, it bends the wall behind
+  // it. The limit is the one solid thing — brushed gold, and not glowing either.
+  const markBodyMat = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(IVORY),
+    // frosted: most of the wall comes through, softened, and the rest is the glass's own ivory
+    transmission: 0.88,
+    thickness: 0.9,
+    roughness: 0.34,
+    ior: 1.5,
+    dispersion: 1.5,
+    attenuationColor: new THREE.Color("#d6e2d3"),
+    attenuationDistance: 2.4,
+    clearcoat: 0.7,
+    clearcoatRoughness: 0.22,
+    envMapIntensity: 1.1,
+    specularIntensity: 0.8,
+  });
+  const markLimitMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(GOLD), roughness: 0.46, metalness: 0.85, envMapIntensity: 0.9 });
+  // One soft lamp, lit only while the mark is on screen: it is what shows the glass has a body.
+  const markLamp = new THREE.DirectionalLight(new THREE.Color(IVORY), 0);
+  markLamp.position.set(-3, 4, 8);
+  scene.add(markLamp);
   const mark = new THREE.Group();
   mark.add(new THREE.Mesh(markGeo.body, markBodyMat), new THREE.Mesh(markGeo.limit, markLimitMat));
   mark.visible = false;
@@ -667,6 +717,10 @@ export function createPrismScene(canvas: HTMLCanvasElement, initial: SceneConten
     textU.uMix.value = c.wordMix;
     textU.uGray.value = c.wordGray;
     text.position.z = -3.2 * c.wordBack;
+    // the sentence stands above the middle while the hero's guide is under it, and settles
+    // into the middle as it turns into the section's word
+    const lift = HERO_LIFT * (1 - c.wordMix);
+    text.position.y = lift;
     const tf = (10 - text.position.z) / 10;
     text.scale.set(textW * tf, (textW / TEXT_ASPECT) * tf, 1);
     textU.uOut.value = c.wordOut;
@@ -679,7 +733,7 @@ export function createPrismScene(canvas: HTMLCanvasElement, initial: SceneConten
     // card rests, over or under it while the cards change. It never sits on the price.
     const orbit = Math.PI * c.cardLin + Math.PI / 2;
     const px = lerp(0.23 * vw, Math.sin(orbit) * vw * 0.37, kW);
-    const py = lerp(0.42, 0.25 + Math.cos(orbit) * 1.35, kW);
+    const py = lerp(0.42 + HERO_LIFT * 0.35, 0.25 + Math.cos(orbit) * 1.35, kW);
     const pz = lerp(1.7, 2.8, kW);
     let ps = lerp(0.6, 0.5, kW) * (1 - c.prismGone);
     if (vw < 7) ps *= 0.7;
@@ -719,7 +773,8 @@ export function createPrismScene(canvas: HTMLCanvasElement, initial: SceneConten
       rulesU.uOff.value = lerp(a, b, c.ruleAt - i) + RULES_FRONT + Math.sin(t * 0.25) * 0.004 - (1 - c.rulesOn) * 0.12;
     }
     rulesU.uOp.value = c.rulesOn;
-    rulesU.uLum.value = lerp(1, 0.34, c.rulesDim);
+    // behind a rule's drawing the words are ground, not text
+    rulesU.uLum.value = lerp(1, 0.17, c.rulesDim);
 
     /* the bar */
     barU.uLen.value = c.barLen;
@@ -731,18 +786,22 @@ export function createPrismScene(canvas: HTMLCanvasElement, initial: SceneConten
     const fIn = c.markIn;
     mark.visible = fIn > 0;
     const mk = (Math.min(vw, 13) * 0.4) / 220;
-    mark.position.set(vw * 0.2, lerp(-5.5, 0.35, eBack(fIn)), 0.5);
+    markLamp.intensity = 1.25 * fIn;
+    // a little above the middle: the footer takes the bottom of the screen
+    mark.position.set(vw * 0.2, lerp(-5.5, 0.7, eBack(fIn)), 0.5);
     mark.rotation.set(lerp(-0.6, 0, eOut(fIn)), lerp(0.9, -0.12 + mouse.x * 0.12, eOut(fIn)), 0);
     mark.scale.setScalar(mk);
 
     /* post */
+    // the mark's landing is felt in the lens for a moment — not as a flash of light
     const burst = fIn * (1 - fIn) * 4;
-    lensPass.uniforms.uCA.value = state.ca + Math.abs(vel) * 0.012 + c.rulesWarp * c.rulesOn * 0.006 + burst * 0.03;
+    lensPass.uniforms.uCA.value = state.ca + Math.abs(vel) * 0.012 + c.rulesWarp * c.rulesOn * 0.006 + burst * 0.008;
     lensPass.uniforms.uTint.value = state.tint;
     grainPass.uniforms.uTime.value = t;
     // on ivory the bloom would wash the paper out; it is for the dark acts
     // …and the rules' letters are large enough to flood the screen with it
-    bloom.strength = (state.bloom * (1 - c.rulesOn * 0.55) + burst * 0.4) * (1 - c.wallIvory * 0.85);
+    // …and none on the mark at the end: glass should not glow
+    bloom.strength = state.bloom * (1 - c.rulesOn * 0.55) * (1 - c.wallIvory * 0.85) * (1 - c.markIn * 0.6);
     composer.render();
   };
 

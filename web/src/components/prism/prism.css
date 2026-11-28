@@ -2,7 +2,8 @@
    WebGL canvas) and the still one (.pzs, the same words in normal flow).
 
    Palette: Forest #1F3A2E · Ivory #F4EFE6 · Champagne Gold #C9A86A, roughly 60 / 30 / 10.
-   Gold is a surface in exactly one place per screen — the door into the app.
+   Gold is a surface in exactly one place per screen — the door into the app — and otherwise
+   a line: the limit in a drawing, the step being read.
    Motion tokens: LAND, POP, SHIFT, LEAVE. Nothing else eases. */
 .pz, .pzs{
   --forest:#1F3A2E; --forest-deep:#14261D; --ivory:#F4EFE6; --gold:#C9A86A;
@@ -29,11 +30,13 @@ body:has(.pzs){ background:#0f1d16; }
 .pz__gl{ position:fixed; inset:0; width:100vw; height:100vh; display:block; z-index:0; clip-path:circle(0vmax at 50% 50%); }
 .pz__track{ position:relative; z-index:0; }
 .pz-fx{ position:fixed; z-index:3; pointer-events:none; }
-.pz-fx a, .pz-fx button, .pz-fx input{ pointer-events:auto; }
+.pz-fx a, .pz-fx button, .pz-fx input, .pz-fx select{ pointer-events:auto; }
 .pz-mono{ font-family:var(--mono); font-size:11.5px; letter-spacing:.02em; line-height:1.5; }
 .pz-sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-.pz [data-el=cap], .pz [data-el=more], .pz [data-el=rule], .pz [data-el=rail], .pz [data-el=next], .pz [data-el=hero],
-.pz [data-el=proof], .pz [data-el=call], .pz [data-el=call-ui], .pz [data-el=foot], .pz [data-el=proof-row]{ opacity:0; visibility:hidden; }
+/* every layer starts out of sight; the frame loop turns each one on from the scroll's cues */
+.pz [data-el=hero], .pz [data-el=claim], .pz [data-el=cap], .pz [data-el=more], .pz [data-el=rule], .pz [data-el=rail],
+.pz [data-el=next], .pz [data-el=shelf], .pz [data-el=proof], .pz [data-el=proof-draw], .pz [data-el=proof-body], .pz [data-el=proof-note],
+.pz [data-el=call], .pz [data-el=call-ui], .pz [data-el=foot]{ opacity:0; visibility:hidden; }
 .pz [data-el=proof], .pz [data-el=call]{ opacity:1; }
 .pz [data-arrive]{ transform:translateY(-120%); opacity:0; display:inline-flex; }
 
@@ -45,7 +48,7 @@ body:has(.pzs){ background:#0f1d16; }
 .pz__count{ position:absolute; left:28px; bottom:24px; color:var(--ink-2); }
 
 /* ---------- top bar ---------- */
-.pz__top{ top:0; left:0; right:0; height:76px; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; padding:0 28px; transition:color .4s var(--e-shift); }
+.pz__top{ z-index:4; top:0; left:0; right:0; height:76px; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; padding:0 28px; transition:color .4s var(--e-shift); }
 .pz__brand{ justify-self:start; display:inline-flex; align-items:center; gap:11px; background:none; border:0; padding:0; cursor:pointer;
   font-family:"Kalnia", Georgia, serif; font-weight:500; font-size:20px; letter-spacing:-.014em; }
 .pz__nav{ display:flex; gap:30px; font-size:14px; }
@@ -71,98 +74,183 @@ body:has(.pzs){ background:#0f1d16; }
 .pz-btn--sm{ padding:9px 16px; font-size:13.5px; }
 
 /* ---------- rail ---------- */
-.pz__rail{ left:28px; top:50%; margin-top:-74px; display:flex; flex-direction:column; gap:9px; transition:color .4s var(--e-shift); }
+.pz__rail{ z-index:4; left:28px; top:50%; margin-top:-74px; display:flex; flex-direction:column; gap:9px; transition:color .4s var(--e-shift); }
 .pz__rail button{ display:flex; align-items:center; gap:8px; background:none; border:0; padding:0; cursor:pointer; opacity:.4; font:inherit; text-transform:uppercase; transition:opacity .4s var(--e-land); }
 .pz__rail i{ display:block; height:1px; width:6px; background:currentColor; transition:width .5s var(--e-land); }
 .pz__rail button.is-on{ opacity:1; }
 .pz__rail button.is-on i{ width:22px; }
 
-/* ---------- hero ---------- */
-.pz__hero-a{ left:72px; bottom:44px; width:min(470px, 38vw); }
-.pz__hero-b{ right:40px; bottom:44px; width:min(560px, 44vw); }
+/* ---------- shared: the numbered eyebrow, the tag ---------- */
+.pz__eyebrow{ display:flex; align-items:center; gap:10px; text-transform:uppercase; letter-spacing:.08em; color:var(--ink-2); margin-bottom:12px; }
+.pz__num{ background:var(--gold); color:#16291F; padding:1px 6px; border-radius:4px; letter-spacing:.02em; }
+.pz-tag{ border:1px solid var(--line); border-radius:100px; padding:0 8px; letter-spacing:.06em; color:var(--ink); font-style:normal; white-space:nowrap; }
+.pz-tag.is-paid{ background:var(--gold); border-color:transparent; color:#16291F; font-weight:600; }
+
+/* ---------- hero: what it is and the door, then the four steps ---------- */
+.pz__hero{ left:72px; right:40px; bottom:30px; display:grid; align-items:end; row-gap:16px;
+  grid-template-columns:minmax(0, min(520px, 40vw)) 1fr minmax(0, min(600px, 46vw));
+  grid-template-areas:"a . pane" "steps steps steps"; }
+.pz__hero-a{ grid-area:a; }
 .pz__badges{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
 .pz-badge{ display:inline-flex; align-items:center; gap:8px; padding:5px 11px; border-radius:100px; border:1px solid var(--line); font-size:12px; color:var(--ink-2); white-space:nowrap; }
 .pz-badge--live{ color:var(--ink); }
 .pz-badge--live i{ width:7px; height:7px; border-radius:50%; background:#7fd49a; box-shadow:0 0 0 0 rgba(127,212,154,.6); animation:pz-live 2.4s var(--e-land) infinite; }
 @keyframes pz-live{ 0%{ box-shadow:0 0 0 0 rgba(127,212,154,.55); } 70%, 100%{ box-shadow:0 0 0 9px rgba(127,212,154,0); } }
-.pz__lede{ margin:0 0 20px; font-size:16.5px; line-height:1.5; color:var(--ink-2); text-wrap:pretty; }
+.pz__lede{ margin:0 0 20px; font-size:16px; line-height:1.5; color:var(--ink-2); text-wrap:pretty; }
 .pz__actions{ display:flex; gap:10px; flex-wrap:wrap; }
 
-.pz-cmd{ border:1px solid var(--line); border-radius:16px; background:rgba(12,23,18,.66); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); overflow:hidden; }
-.pz-cmd__tabs{ display:flex; gap:2px; padding:8px 10px 0; border-bottom:1px solid var(--line); }
-.pz-cmd__tabs button{ background:none; border:0; cursor:pointer; padding:8px 12px 10px; font-size:12.5px; font-weight:500; opacity:.6; border-bottom:2px solid transparent; margin-bottom:-1px; }
-.pz-cmd__tabs button.is-on{ opacity:1; border-bottom-color:var(--gold); }
-.pz-cmd__line{ display:flex; align-items:center; gap:12px; padding:14px 14px 12px 16px; }
-.pz-cmd code{ flex:1; min-width:0; font-family:var(--mono); font-size:12.5px; line-height:1.6; overflow-wrap:anywhere; }
+.pz-guide__pane{ grid-area:pane; pointer-events:auto; min-height:172px; padding:16px 20px 18px; border:1px solid var(--line); border-radius:16px;
+  background:rgba(12,23,18,.7); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+.pz-guide__pane .pz__eyebrow{ justify-content:space-between; margin-bottom:8px; }
+.pz-guide__body{ animation:pz-rise .5s var(--e-land) both; }
+@keyframes pz-rise{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:none; } }
+.pz-guide__pane h3, .pzs__steps h3{ margin:0 0 8px; font-family:var(--display); font-weight:400; font-size:25px; line-height:1.1; letter-spacing:-.01em; }
+.pz-guide__pane p, .pzs__steps p{ margin:0; font-size:14.5px; line-height:1.55; color:var(--ink-2); text-wrap:pretty; }
+.pz-guide__quote{ margin:0 0 8px; padding-left:10px; border-left:2px solid var(--gold); font-size:13px; color:var(--ink); }
+.pz-guide__steps{ grid-area:steps; list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); }
+.pz-guide__steps button{ position:relative; width:100%; display:flex; align-items:baseline; gap:10px; padding:13px 14px 2px 0; background:none; border:0; border-top:1px solid var(--line);
+  cursor:pointer; text-align:left; font-size:15.5px; color:var(--ink-2); transition:color .3s var(--e-land); }
+.pz-guide__steps button:hover, .pz-guide__steps button.is-on{ color:var(--ink); }
+.pz-guide__steps button span{ color:var(--ink-2); }
+/* the line over a step: full once it has been read, filling while it is being read */
+.pz-guide__steps i{ position:absolute; left:0; top:-1px; height:2px; width:0; background:var(--ink-2); }
+.pz-guide__steps .is-done i{ width:100%; }
+.pz-guide__steps .is-on i{ width:100%; background:var(--gold); }
+.pz-guide__steps .is-on i.is-auto{ animation:pz-run 6s linear both; }
+@keyframes pz-run{ from{ width:0; } to{ width:100%; } }
+
+.pz-cmd{ margin-top:12px; border:1px solid var(--line); border-radius:11px; background:rgba(244,239,230,.045); overflow:hidden; }
+.pz-cmd__line{ display:flex; align-items:center; gap:12px; padding:11px 11px 9px 14px; }
+.pz-cmd code{ flex:1; min-width:0; font-family:var(--mono); font-size:12.5px; line-height:1.9; overflow-wrap:anywhere; color:var(--ink); }
 .pz-cmd code i{ font-style:normal; color:var(--gold); margin-right:8px; }
 .pz-cmd code b{ font-weight:500; color:var(--gold); }
-.pz-cmd__copy{ flex:none; background:none; border:1px solid var(--line); border-radius:9px; padding:7px 12px; cursor:pointer; font-size:12.5px; font-weight:600; transition:background .3s var(--e-land); }
+/* the one word of the command that differs is the control that chooses it */
+.pz-cmd__pick{ position:relative; display:inline-block; }
+.pz-cmd__pick::after{ content:""; position:absolute; right:8px; top:50%; width:5px; height:5px; margin-top:-4px; border:solid var(--gold); border-width:0 1.5px 1.5px 0; transform:rotate(45deg); pointer-events:none; }
+.pz-cmd__pick select{ appearance:none; -webkit-appearance:none; font:inherit; line-height:1.5; color:var(--gold); background:rgba(201,168,106,.12);
+  border:1px solid rgba(201,168,106,.5); border-radius:6px; padding:0 22px 0 7px; cursor:pointer; }
+.pz-cmd__pick select:focus-visible{ outline:2px solid var(--gold); outline-offset:1px; }
+.pz-cmd__pick option{ color:#16291F; background:#F4EFE6; }
+.pz-cmd__copy{ flex:none; background:none; border:1px solid var(--line); border-radius:9px; padding:6px 11px; cursor:pointer; font-size:12.5px; font-weight:600; transition:background .3s var(--e-land); }
 .pz-cmd__copy:hover{ background:rgba(244,239,230,.1); }
-.pz-cmd__note{ padding:0 16px 13px; font-size:12.5px; color:var(--ink-2); }
-.pz__with{ display:flex; gap:16px; align-items:center; margin-top:12px; color:var(--ink-2); flex-wrap:wrap; }
-.pz__with b{ font-weight:500; color:var(--ink); }
+.pz-cmd__note{ padding:0 14px 10px; font-size:12px; line-height:1.5; color:var(--ink-2); }
+.pz-cmd__note b{ font-weight:500; color:var(--ink); }
 
-/* ---------- shared: the numbered eyebrow ---------- */
-.pz__eyebrow{ display:flex; align-items:center; gap:10px; text-transform:uppercase; letter-spacing:.08em; color:var(--ink-2); margin-bottom:12px; }
-.pz__num{ background:var(--gold); color:#16291F; padding:1px 6px; border-radius:4px; letter-spacing:.02em; }
+/* a short screen: the badges give their room to the steps */
+@media (max-height:780px){
+  .pz__hero{ bottom:22px; row-gap:12px; }
+  .pz__badges{ display:none; }
+  .pz__lede{ font-size:15px; margin-bottom:14px; }
+  .pz-guide__pane{ min-height:0; padding:13px 18px 14px; }
+  .pz-guide__pane h3{ font-size:22px; }
+  .pz-btn{ padding:12px 20px; }
+}
 
-/* ---------- services caption ---------- */
-.pz__cap{ left:72px; bottom:34px; width:min(680px, 70vw); }
+/* ---------- services: the claim, then the caption ---------- */
+.pz__claim{ left:72px; bottom:34px; width:min(720px, 62vw); }
+.pz__claim h2{ margin:0 0 14px; font-family:var(--display); font-weight:400; font-size:clamp(30px, 3.7vw, 58px); line-height:1.04; letter-spacing:-.02em; }
+.pz__claim h2 span{ display:block; width:max-content; max-width:100%; clip-path:inset(0 100% 0 0); }
+.pz__claim p{ margin:0; max-width:50ch; font-size:16px; line-height:1.5; color:var(--ink-2); text-wrap:pretty; }
+.pz__cap{ left:72px; bottom:34px; width:min(620px, 54vw); }
 .pz__cap h2{ margin:0; font-family:var(--display); font-weight:400; font-size:clamp(30px, 3.6vw, 54px); line-height:1; letter-spacing:-.015em; overflow:hidden; padding-bottom:.1em; }
 .pz__cap h2 span{ display:inline-block; white-space:pre; }
 .pz__cap-sub{ margin-top:8px; color:var(--ink-2); }
-.pz__more{ right:40px; bottom:38px; color:var(--ink-2); }
+.pz__more{ right:40px; bottom:36px; width:min(400px, 32vw); display:flex; flex-direction:column; gap:3px; text-align:right; color:var(--ink-2); }
+.pz__more b{ font-weight:500; color:var(--ink); font-size:12.5px; }
 
-/* ---------- rules ---------- */
-/* the words behind are as tall as a line of this is long: the block reads on its own ground */
-.pz__rule{ right:6vw; top:24vh; width:min(430px, 36vw); padding:22px 24px 24px; border:1px solid var(--line); border-radius:16px;
-  background:rgba(12,23,18,.9); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); }
-.pz__rule h3{ margin:0 0 16px; font-family:var(--display); font-weight:400; font-size:clamp(28px, 2.9vw, 44px); line-height:1.06; letter-spacing:-.012em; text-wrap:balance; }
-.pz__rule p{ margin:0; font-size:15.5px; line-height:1.6; color:rgba(244,239,230,.84); text-wrap:pretty; }
+/* ---------- rules: the words on the left, the rule drawn on the right ---------- */
+.pz__rule{ inset:0; display:grid; grid-template-columns:minmax(0, .7fr) minmax(0, 1.3fr); align-items:center; gap:4vw; padding:96px 4vw 44px max(160px, 12vw);
+  /* the rule's own word flows behind, as large as the screen: this keeps it ground, not text */
+  background:radial-gradient(110% 85% at 64% 52%, rgba(7,14,11,.78), rgba(7,14,11,.5) 55%, rgba(7,14,11,0) 100%); }
+.pz__rule-text h3{ margin:0 0 20px; font-family:var(--display); font-weight:400; font-size:clamp(34px, 3.8vw, 60px); line-height:1.04; letter-spacing:-.018em; text-wrap:balance; }
+.pz__rule-text p{ margin:0 0 30px; max-width:38ch; font-size:17px; line-height:1.6; color:rgba(244,239,230,.84); text-wrap:pretty; }
+.pz__rule-ticks{ display:flex; align-items:center; gap:6px; color:var(--ink-2); }
+.pz__rule-ticks i{ display:block; width:20px; height:2px; background:var(--line); }
+.pz__rule-ticks i.is-on{ width:44px; background:var(--gold); }
+.pz__rule-ticks span{ margin-left:8px; }
+.pz__rule-draw .pz-dg{ max-height:calc(100vh - 170px); }
 
-/* ---------- proof ---------- */
-.pz__proof{ left:max(72px, 11vw); top:15vh; width:min(680px, 52vw); }
-.pz__proof h2{ margin:0 0 26px; font-family:var(--display); font-weight:400; font-size:clamp(26px, 2.7vw, 40px); line-height:1.2; letter-spacing:-.012em; }
-.pz__lbl{ display:block; width:max-content; max-width:100%; background:#16291F; color:var(--ivory); padding:3px 12px; margin-bottom:5px; clip-path:inset(0 100% 0 0); }
-.pz__proof [data-el=proof-line]{ clip-path:inset(0 100% 0 0); }
-.pz__rows{ display:flex; flex-direction:column; }
-.pz__row{ display:grid; grid-template-columns:190px minmax(0,1fr); gap:18px; padding:13px 0; border-top:1px solid var(--line); }
-.pz__row > span{ text-transform:uppercase; letter-spacing:.06em; color:var(--ink-2); padding-top:2px; }
-.pz__row p{ margin:0; font-size:15px; line-height:1.55; text-wrap:pretty; }
-.pz__row a{ font-family:var(--mono); font-size:12.5px; white-space:nowrap; text-underline-offset:3px; }
-.pz__stamp{ position:fixed; left:max(72px, 11vw); bottom:3vh; font-family:"Kalnia", Georgia, serif; font-weight:500; font-size:clamp(60px, 10.5vw, 170px); line-height:1; letter-spacing:.04em;
-  color:transparent; -webkit-text-stroke:1px rgba(22,41,31,.5); white-space:nowrap; }
-.pz__stamp span{ display:inline-block; opacity:0; }
+/* ---------- the drawings ---------- */
+.pz-dg{ display:block; width:100%; height:auto; overflow:visible; color:var(--ink); }
+.pz-dg text{ font-family:var(--mono); font-size:13px; fill:var(--ink-2); letter-spacing:.02em; }
+.pz-dg__line{ fill:none; stroke:currentColor; stroke-width:1.5; vector-effect:non-scaling-stroke; }
+.pz-dg__arc{ fill:none; stroke:currentColor; stroke-width:3.5; }
+.pz-dg__faint{ opacity:.4; }
+.pz-dg__dash{ stroke-dasharray:5 5; }
+.pz-dg__fill{ fill:currentColor; }
+/* the limit: the one gold thing in a drawing, and it swells for a moment when it is hit */
+.pz-dg__gold, .pz-dg__ink{ transform-box:fill-box; transform-origin:center; }
+.pz-dg__gold{ fill:var(--gold); }
+.pz-dg__ink{ fill:currentColor; }
+.pz-dg .pz-dg__count{ font-size:27px; font-weight:500; fill:var(--ink); letter-spacing:0; }
+.pz-dg .pz-dg__strong{ fill:var(--ink); font-weight:500; }
+.pz-dg .pz-dg__verdict{ font-size:14px; font-weight:600; fill:var(--gold); }
+.pz-dg .pz-dg__ex{ font-size:10.5px; text-transform:uppercase; letter-spacing:.09em; opacity:.75; }
+.pz-dg--meter .pz-dg__strong{ font-size:14px; font-weight:600; }
 
-/* ---------- next ---------- */
-.pz__next{ left:max(72px, 11vw); top:22vh; width:min(980px, 78vw); }
-.pz__next h2{ margin:0 0 30px; font-family:var(--display); font-weight:400; font-size:clamp(48px, 6vw, 92px); line-height:1; letter-spacing:-.02em; }
-.pz__ghosts{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:16px; }
-/* outlines only, and faint: these are not on sale */
-.pz__ghost{ height:190px; border:1px dashed rgba(22,41,31,.34); border-radius:18px; padding:18px 20px; display:flex; flex-direction:column; justify-content:space-between; opacity:.62; }
-.pz__ghost span{ align-self:flex-start; border:1px solid rgba(22,41,31,.34); border-radius:100px; padding:2px 9px; text-transform:uppercase; letter-spacing:.08em; }
-.pz__ghost b{ font-family:var(--display); font-weight:400; font-size:clamp(22px, 2.2vw, 32px); }
-.pz__next p{ margin:20px 0 0; font-size:15px; color:var(--ink-2); max-width:56ch; }
+/* ---------- proof: one sheet on ivory ---------- */
+.pz__proof{ inset:0; display:grid; place-items:center; padding:92px 5vw 34px max(150px, 11vw); }
+.pz-sheet{ --frame:1; position:relative; width:min(1180px, 100%); padding:46px 48px 36px; display:flex; flex-direction:column; gap:34px; color:var(--ink); }
+.pz-sheet::before{ content:""; position:absolute; inset:0; border:1px solid rgba(22,41,31,.2); background:rgba(255,253,247,.42); opacity:var(--frame); pointer-events:none; }
+.pz-sheet > *{ position:relative; }
+/* the four corners, like the marks a printer trims to */
+.pz-sheet__c{ position:absolute !important; width:15px; height:15px; border:0 solid #16291F; opacity:var(--frame); }
+.pz-sheet__c:nth-of-type(1){ top:-1px; left:-1px; border-top-width:2px; border-left-width:2px; }
+.pz-sheet__c:nth-of-type(2){ top:-1px; right:-1px; border-top-width:2px; border-right-width:2px; }
+.pz-sheet__c:nth-of-type(3){ bottom:-1px; left:-1px; border-bottom-width:2px; border-left-width:2px; }
+.pz-sheet__c:nth-of-type(4){ bottom:-1px; right:-1px; border-bottom-width:2px; border-right-width:2px; }
+.pz-sheet__top{ display:grid; grid-template-columns:minmax(0, .8fr) minmax(0, 1fr); gap:44px; align-items:start; }
+.pz-sheet h2{ margin:0; font-family:var(--display); font-weight:400; font-size:clamp(28px, 3.3vw, 52px); line-height:1.2; letter-spacing:-.014em; }
+.pz__lbl{ display:block; width:max-content; max-width:100%; background:#16291F; color:var(--ivory); padding:3px 14px; margin-bottom:6px; }
+.pz [data-el=proof-line]{ clip-path:inset(0 100% 0 0); }
+.pz-sheet__rec{ display:flex; justify-content:space-between; gap:16px; padding-bottom:8px; margin-bottom:10px; border-bottom:1px solid var(--line); text-transform:uppercase; letter-spacing:.06em; color:var(--ink-2); }
+.pz-sheet__rec a{ text-transform:none; color:var(--ink); text-underline-offset:3px; }
+.pz-sheet__meter{ position:relative; }
+.pz-sheet__body{ margin:22px 0 0; max-width:44ch; font-size:16px; line-height:1.6; text-wrap:pretty; }
+/* the stamp lands on what was asked for */
+.pz-stamp{ position:absolute; right:0; top:39%; padding:7px 15px 4px; border:2.5px solid #16291F; color:#16291F; background:rgba(244,239,230,.72);
+  font-family:"Kalnia", Georgia, serif; font-weight:500; font-size:clamp(17px, 1.8vw, 27px); line-height:1; letter-spacing:.14em; white-space:nowrap;
+  opacity:0; transform:rotate(-7deg); transform-origin:center; }
+.pz-sheet__notes{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); border-top:1px solid var(--line); }
+.pz-sheet__note{ display:flex; flex-direction:column; gap:6px; padding:16px 24px 0 0; }
+.pz-sheet__note + .pz-sheet__note{ padding-left:24px; border-left:1px solid var(--line); }
+.pz-sheet__note > span{ text-transform:uppercase; letter-spacing:.06em; color:var(--ink-2); }
+.pz-sheet__note p{ margin:0; font-size:14.5px; line-height:1.55; text-wrap:pretty; }
+.pz-sheet__note a{ font-family:var(--mono); font-size:12.5px; text-underline-offset:3px; }
 
-/* ---------- the call ---------- */
+/* ---------- next: shelves, in dashes — nothing on them is on sale yet ---------- */
+.pz__next{ inset:0; display:flex; flex-direction:column; justify-content:center; padding:92px 5vw 34px max(150px, 11vw); }
+.pz__next h2, .pzs__next h2{ margin:0 0 14px; max-width:20ch; font-family:var(--display); font-weight:400; font-size:clamp(32px, 4vw, 64px); line-height:1.04; letter-spacing:-.02em; text-wrap:balance; }
+.pz__next-lede{ margin:0 0 26px; max-width:74ch; font-size:16px; line-height:1.55; color:var(--ink-2); text-wrap:pretty; }
+.pz-shelves{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); border-top:1px dashed rgba(22,41,31,.42); border-left:1px dashed rgba(22,41,31,.42); }
+.pz-shelf{ display:flex; flex-direction:column; gap:10px; min-height:132px; padding:15px 18px 18px; border-right:1px dashed rgba(22,41,31,.42); border-bottom:1px dashed rgba(22,41,31,.42); }
+.pz-shelf > span{ text-transform:uppercase; letter-spacing:.07em; color:var(--ink-2); }
+.pz-shelf ul{ list-style:none; margin:0; padding:0; font-family:var(--display); font-size:clamp(17px, 1.45vw, 22px); line-height:1.32; }
+.pz__next-note{ margin:18px 0 0; max-width:74ch; font-size:14.5px; line-height:1.55; color:var(--ink-2); }
+
+/* ---------- the call, and the footer under it ---------- */
 .pz__call{ inset:0; }
-.pz__vlines i{ position:absolute; top:0; width:1px; height:100%; background:rgba(244,239,230,.15); transform-origin:top; transform:scaleY(0); }
-.pz__call-ui{ position:absolute; left:72px; top:24vh; width:min(520px, 42vw); }
+.pz__call-ui{ position:absolute; left:72px; top:19vh; width:min(540px, 42vw); }
 .pz__call-ui h2{ margin:0 0 16px; font-family:var(--display); font-weight:400; font-size:clamp(40px, 4.8vw, 72px); line-height:1.02; letter-spacing:-.02em; text-wrap:balance; }
 /* the layer that is faded in carries the position: a transform on it would otherwise become
    the containing block of an absolutely placed child, and the links would land off screen */
-.pz__foot{ position:absolute; left:72px; right:40px; bottom:26px; }
-.pz-foot{ display:flex; flex-direction:column; gap:18px; }
-.pz-foot__cols{ display:grid; grid-template-columns:repeat(3, 190px); gap:14px; font-size:13.5px; }
-.pz-foot__cols div{ display:flex; flex-direction:column; gap:5px; }
+.pz__foot{ position:absolute; left:28px; right:28px; bottom:22px; }
+.pz-foot{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:22px 56px; padding:26px 32px 15px; border:1px solid var(--line); border-radius:22px;
+  background:linear-gradient(180deg, rgba(22,41,31,.62), rgba(10,19,15,.86)); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+  box-shadow:inset 0 1px 0 rgba(244,239,230,.08), 0 34px 70px -34px rgba(0,0,0,.7); }
+.pz-foot__name{ display:inline-flex; align-items:center; gap:11px; font-family:"Kalnia", Georgia, serif; font-weight:500; font-size:21px; letter-spacing:-.014em; }
+.pz-foot__brand p{ margin:10px 0 0; max-width:32ch; font-size:14.5px; line-height:1.5; color:var(--ink-2); }
+.pz-foot__cols{ display:grid; grid-template-columns:repeat(3, minmax(140px, auto)); gap:14px 48px; font-size:13.5px; }
+.pz-foot__cols div{ display:flex; flex-direction:column; gap:6px; }
 .pz-foot__cols a{ text-decoration:none; opacity:.82; }
 .pz-foot__cols a:hover{ opacity:1; text-decoration:underline; text-underline-offset:3px; }
 .pz-foot__h{ font-family:var(--mono); font-size:11px; text-transform:uppercase; letter-spacing:.09em; color:var(--ink-2); margin-bottom:3px; }
-.pz-foot__line{ display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap; padding-top:14px; border-top:1px solid var(--line); font-size:12.5px; color:var(--ink-2); }
+.pz-foot__line{ grid-column:1 / -1; display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap; padding-top:13px; border-top:1px solid var(--line); font-size:12px; color:var(--ink-2); }
 
 @media (max-width:1100px){
   .pz__nav{ display:none; }
   .pz__top{ grid-template-columns:1fr auto; }
+  .pz__more span:last-child{ display:none; }
 }
 
 /* ---------- waiting for the scene's chunk: the same dark ground, nothing else ---------- */
@@ -176,37 +264,63 @@ body:has(.pzs){ background:#0f1d16; }
 .pzs__hero{ padding-top:40px; }
 .pzs h1{ margin:0 0 18px; font-family:var(--display); font-weight:400; font-size:clamp(38px, 9vw, 76px); line-height:1.04; letter-spacing:-.022em; text-wrap:balance; }
 .pzs h2{ margin:0 0 22px; font-family:var(--display); font-weight:400; font-size:clamp(30px, 6vw, 54px); line-height:1.08; letter-spacing:-.018em; text-wrap:balance; }
-.pzs h3{ margin:0 0 8px; font-family:var(--display); font-weight:400; font-size:23px; line-height:1.15; }
-.pzs__mark{ margin:44px 0 36px; color:var(--ivory); max-width:100%; overflow:hidden; }
+.pzs__sub{ margin:-8px 0 26px; max-width:56ch; font-size:16px; line-height:1.55; color:var(--ink-2); }
+.pzs__mark{ margin:44px 0 8px; color:var(--ivory); max-width:100%; overflow:hidden; }
 .pzs__mark svg{ max-width:100%; height:auto; }
-.pzs__cards{ display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:12px; }
+.pzs__steps{ list-style:none; margin:28px 0 0; padding:0; border-top:1px solid var(--line); }
+.pzs__steps li{ display:grid; grid-template-columns:38px minmax(0,1fr); gap:6px; padding:22px 0; border-bottom:1px solid var(--line); }
+.pzs__steps li > span{ color:var(--gold); padding-top:7px; }
+.pzs__steps p{ font-size:15px; line-height:1.6; max-width:62ch; }
+.pzs__steps .pz-cmd{ max-width:620px; }
+.pzs__cards{ display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:12px; }
 .pzs__card{ display:flex; flex-direction:column; gap:14px; padding:20px; border:1px solid var(--line); border-radius:16px; background:var(--forest-deep); }
-.pzs__card > span{ color:var(--ink-2); overflow-wrap:anywhere; }
+.pzs__card > span{ display:flex; justify-content:space-between; align-items:center; gap:10px; color:var(--ink-2); }
+.pzs__card > span > span{ min-width:0; overflow-wrap:anywhere; }
 .pzs__card b{ font-family:var(--mono); font-weight:500; font-size:44px; line-height:1; display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
 .pzs__card small{ font-size:12px; color:var(--ink-2); font-weight:400; }
 .pzs__card strong{ font-family:var(--display); font-weight:400; font-size:24px; padding-top:12px; border-top:2px solid var(--gold); }
-.pzs__note{ margin:16px 0 0; color:var(--ink-2); font-size:14px; }
-.pzs__rules{ display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:28px 24px; }
-.pzs__rules p{ margin:0; color:var(--ink-2); font-size:15px; line-height:1.6; }
-.pzs__word{ display:block; font-family:"Kalnia", Georgia, serif; font-weight:500; font-size:34px; letter-spacing:.02em; margin-bottom:10px; color:var(--gold); }
+.pzs__note{ margin:16px 0 0; color:var(--ink-2); font-size:14px; line-height:1.6; }
+.pzs__note b{ display:block; font-weight:500; color:var(--ink); }
+.pzs__rule{ display:grid; grid-template-columns:minmax(0,1fr); gap:20px; padding:36px 0; border-top:1px solid var(--line); }
+.pzs__rule h3{ margin:0 0 10px; font-family:var(--display); font-weight:400; font-size:clamp(26px, 4vw, 38px); line-height:1.1; text-wrap:balance; }
+.pzs__rule p{ margin:0; max-width:46ch; color:var(--ink-2); font-size:15.5px; line-height:1.6; }
+.pzs__word{ display:block; font-family:"Kalnia", Georgia, serif; font-weight:500; font-size:15px; letter-spacing:.12em; margin-bottom:12px; color:var(--gold); }
+@media (min-width:860px){ .pzs__rule{ grid-template-columns:minmax(0, .8fr) minmax(0, 1.2fr); align-items:center; gap:48px; } }
 .pzs__act--ivory{ max-width:none; background:var(--ivory); --ink:#16291F; --ink-2:rgba(22,41,31,.66); --line:rgba(22,41,31,.2); color:var(--ink); }
 .pzs__act--ivory > *{ max-width:1000px; margin-left:auto; margin-right:auto; }
 .pzs__act--ivory h2{ margin-bottom:22px; }
+.pzs .pz-sheet{ width:auto; padding:24px 20px 22px; gap:20px; }
+.pzs .pz-sheet__top{ grid-template-columns:minmax(0,1fr); gap:22px; }
+.pzs .pz-stamp{ opacity:1; }
+.pzs .pz-sheet__notes{ grid-template-columns:minmax(0,1fr); }
+.pzs .pz-sheet__note, .pzs .pz-sheet__note + .pz-sheet__note{ padding:16px 0; border-left:0; border-bottom:1px solid var(--line); }
+.pzs .pz-sheet__note:last-child{ border-bottom:0; padding-bottom:0; }
+.pzs__next{ margin-top:72px !important; }
+.pzs .pz-shelves{ grid-template-columns:repeat(2, minmax(0,1fr)); }
 .pzs__call .pz-foot{ margin-top:56px; }
-.pzs .pz__row{ grid-template-columns:minmax(0,1fr); gap:4px; }
-@media (min-width:720px){ .pzs .pz__row{ grid-template-columns:190px minmax(0,1fr); gap:18px; } }
+.pzs .pz-foot{ grid-template-columns:minmax(0,1fr); padding:24px 20px 16px; }
+@media (min-width:720px){
+  .pzs .pz-sheet{ padding:32px 34px 26px; }
+  .pzs .pz-sheet__notes{ grid-template-columns:repeat(3, minmax(0,1fr)); }
+  .pzs .pz-sheet__note{ padding:16px 20px 0 0; border-bottom:0; }
+  .pzs .pz-sheet__note + .pz-sheet__note{ padding:16px 20px 0; border-left:1px solid var(--line); border-bottom:0; }
+  .pzs .pz-shelves{ grid-template-columns:repeat(4, minmax(0,1fr)); }
+  .pzs .pz-foot{ grid-template-columns:minmax(0,1fr) auto; padding:26px 32px 15px; }
+}
+@media (max-width:640px){
+  /* a drawing is 640 units wide: on a phone a unit is about half a pixel, so its words are
+     set larger and the few that would then collide are left out */
+  .pzs .pz-dg text{ font-size:19px; }
+  .pzs .pz-dg .pz-dg__count{ font-size:32px; }
+  .pzs .pz-dg .pz-dg__verdict{ font-size:19px; }
+  .pzs .pz-dg .pz-dg__ex{ font-size:15px; }
+  .pzs .pz-dg--meter text{ font-size:22px; }
+  .pzs .pz-stamp{ top:30%; padding:5px 10px 3px; border-width:2px; font-size:13px; }
+  .pzs .pz-dg .pz-dg__note, .pzs .pz-dg [data-k=t0], .pzs .pz-dg [data-k=t1], .pzs .pz-dg [data-k=t2], .pzs .pz-dg [data-k=askT]{ display:none; }
+  .pzs .pz-foot__cols{ grid-template-columns:minmax(0,1fr); }
+}
 @media (max-width:560px){
   .pzs__mark-full{ display:none; }
   .pzs__mark-short{ display:block; }
   .pzs .pz__brand{ font-size:0; gap:0; }
-  .pzs .pz__ghosts{ grid-template-columns:minmax(0,1fr); }
-  .pzs .pz__ghost{ height:auto; gap:26px; }
-  .pzs .pz-foot__cols{ grid-template-columns:minmax(0,1fr); }
 }
-
-/* ---------- the refused payment, drawn ---------- */
-.pz__meter{ position:fixed; right:7vw; top:27vh; width:min(400px, 28vw); opacity:0; visibility:hidden; }
-.pz-meter{ display:block; width:100%; height:auto; overflow:visible; color:var(--ink); }
-.pz-meter text{ font-family:var(--mono); font-size:11.5px; fill:var(--ink-2); letter-spacing:.02em; }
-.pz-meter .pz-meter__v{ fill:var(--ink); font-weight:600; }
-.pzs .pz-meter{ max-width:400px; margin:28px 0 8px; }

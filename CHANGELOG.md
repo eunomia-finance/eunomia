@@ -7,6 +7,23 @@ deployed addresses and on-chain proofs in [`DEPLOYMENT.md`](DEPLOYMENT.md).
 
 ## [Unreleased]
 
+- **Changed (landing page, second pass)** — after the first review on the live site.
+  *Hero:* the lede now says what Eunomia is, and the bottom of the screen is the path to a
+  paying agent in four steps (open a treasury · fund it and set the rules · connect the
+  agent · ask for something), one open at a time; the connect step carries the command, its
+  client chosen inside the command itself. *Services:* the act opens with what the owner is
+  spared — no API keys, no subscriptions, no card — and shows six routes instead of four:
+  two we have paid through on mainnet and four that are only listed (a phone call, a flight
+  search, an email, music), each card stamped WE PAID or LISTED; the count (445 payable
+  routes, 83 providers) was read from the catalog on 28 Nov 2026. *Rules:* each rule takes
+  the screen with a drawing the scroll plays — payments filling a day, discs meeting an
+  opening, lines to approved payees, a ring of time that ends as the mark — and ends on the
+  contract's own refusal code. The amounts in them are examples and are labelled so.
+  *Proof:* one framed sheet: the refusal drawn to scale and stamped, three notes under it.
+  *Next:* eight shelves of names from Bitrefill's Turkey store, in dashes, under "not live
+  yet". *The call:* the mark is frosted glass with no glow, and the footer is a framed
+  panel. The still page (phones, reduced motion) has all of it; its drawings play once when
+  they scroll into view.
 - **Changed (app and docs: the ten clients, one place for the command)** — the Agent page
   offered three programs and the docs named three. Both now list what `eunomia-mcp` 0.3.6
   sets up — Claude Code, Claude Desktop, Cursor, Codex (and the ChatGPT desktop app),

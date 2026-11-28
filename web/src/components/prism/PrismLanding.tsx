@@ -13,7 +13,7 @@ const PrismStage = lazy(() => import("./PrismStage"));
 function canStage(): boolean {
   if (typeof window === "undefined") return false;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
-  if (window.innerWidth < 980 || window.innerHeight < 620) return false;
+  if (window.innerWidth < 980 || window.innerHeight < 700) return false;
   try {
     return !!document.createElement("canvas").getContext("webgl2");
   } catch {
