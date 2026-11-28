@@ -278,8 +278,8 @@ export function landingContent(): LandingContent {
         {
           label: tx("Builders · 27–28 Nov 2026", "Builder'lar · 27–28 Kas 2026"),
           body: tx(
-            "Four builders outside the team opened treasuries with their own wallets, and their agents bought from the catalog. One came back the next day.",
-            "Ekip dışından dört builder kendi cüzdanıyla kasa açtı; ajanları katalogdan servis satın aldı. Biri ertesi gün yine geldi.",
+            "Four builders outside the team opened treasuries with their own wallets, and their agents bought from the catalog. Three came back the next day.",
+            "Ekip dışından dört builder kendi cüzdanıyla kasa açtı; ajanları katalogdan servis satın aldı. Üçü ertesi gün yine geldi.",
           ),
           link: { text: tx("the record", "kayıt"), href: `${REPO}/blob/main/docs/EVIDENCE-SOW2.md` },
         },
