@@ -114,10 +114,23 @@ Why the service declined is not known yet.
 | 1 | Each payment | Enough as they are | Buying international flight tickets |
 | 2 | Once per task — "the agent asks once and then carries on for a while without asking again" | Enough; may fall short for expensive items | Watching a product's price and buying when it drops to the right level |
 | 3 | Neither: small amounts without asking, approval above a set amount or for a first payment to a new payee | A single cap is not enough — wants layers: per-transaction, time-based, frequency, and payee restrictions | Team agents with a monthly-capped treasury that top up API quota or server credit by themselves when it runs low |
+| 4 | Once per task — "ask once at the start of the task and carry on" | Enough — "neither short nor too much, just what I needed" | E-commerce: an agent that follows a piece of clothing and completes the purchase inside the rules and the limit he set |
 
-Three builders, three different answers on approval. The hypothesis that one approval per task
-is what owners want (H2) is not confirmed as stated; what the answers share is approval that
-depends on the amount and on whether the payee is new.
+Four builders, three different answers on approval: one wants every payment, two want one
+approval per task, one wants it to depend on the amount and on whether the payee is new. The
+hypothesis that one approval per task is what owners want (H2) has the most votes and is
+still not the only answer.
+
+Builder 4 was also asked about the refusal he had just watched land on the ledger: "Seeing
+the payment refused raised my trust — the contract did what was promised and blocked it. I
+would put more in the treasury." Asked where he got stuck, he pointed at the wallet picker.
+
+**A second session.** Builder 1 came back the next day (28 November 2026) without being
+walked through it: a float of 0.1 USDC ([`69f30a83…`](https://stellar.expert/explorer/public/tx/69f30a832e284fb6c0dd7787b8b6ab9fbdabb42f26bb42ab0b9e7c8db1240696)),
+two paid calls — 0.007 ([`892447d3…`](https://stellar.expert/explorer/public/tx/892447d36ebb4fcebd9a4655c342635dbca77de067e3130623042f6f3f95943f))
+and 0.002 ([`699c5b45…`](https://stellar.expert/explorer/public/tx/699c5b4565d0e532f3363e99504154cafd810571ee1c1bf31952ba1cda31b336)) —
+and 0.091 USDC back to the treasury ([`7d74b2e6…`](https://stellar.expert/explorer/public/tx/7d74b2e6607664ee7b010e04f5fbdee869b4bc17452b2d9688d4553649e21349)),
+all inside two minutes and with no failed transaction.
 
 ## Security before real money
 
