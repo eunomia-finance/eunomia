@@ -54,7 +54,7 @@ export function CommandBox({ c }: { c: LandingContent }) {
         <code>
           <i>$</i> npx -y eunomia-mcp@{MCP_VERSION} init --treasury <b>{c.hero.treasuryGap}</b> --client{" "}
           <span className="pz-cmd__pick">
-            <select value={client} onChange={(e) => setClient(e.target.value as McpClientId)} aria-label={c.hero.client}>
+            <select name="client" value={client} onChange={(e) => setClient(e.target.value as McpClientId)} aria-label={c.hero.client}>
               {MCP_CLIENTS.map((k) => (
                 <option key={k.id} value={k.id}>
                   {k.id}
