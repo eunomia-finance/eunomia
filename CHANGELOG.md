@@ -7,6 +7,18 @@ deployed addresses and on-chain proofs in [`DEPLOYMENT.md`](DEPLOYMENT.md).
 
 ## [Unreleased]
 
+- **Added (docs: four pages that were missing, and all of it in Turkish)** — the docs site
+  had a quick start, the agent page and reference for reviewers, and nothing in between.
+  Four pages written from the code: **The rules** (every limit the contract enforces, where
+  it is set, the error an agent gets, and the order the contract checks them in), **What
+  your agent can buy** (the catalog, the float, every check `call_service` makes, the
+  prices we have paid and the ones we have only read), **Your controls** (each thing an
+  owner can do, where it is, which contract function it calls) and **When something does
+  not work** (the problems builders hit, with the exact messages). The sidebar now opens
+  with what an owner needs and keeps the developer material — architecture, contracts, ZK,
+  playbook, comparison, roadmap — under its own heading. Every page exists in Turkish under
+  `/docs/tr/`, with the app's own Turkish labels; the old `/docs/try-it-tr` forwards there.
+  *Try it* named a button the app calls **Deposit**.
 - **Fixed (docs: what no longer matched the app)** — an audit of the docs site against the
   code. The site's *Try it* pages (English and Turkish) had fallen behind their copies in
   `docs/`: an unpinned command, an RPC variable that is no longer needed, a button that is

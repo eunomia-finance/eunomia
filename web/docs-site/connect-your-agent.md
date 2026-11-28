@@ -84,7 +84,7 @@ claude mcp add eunomia -e EUNOMIA_TREASURY=<C…> -- npx -y eunomia-mcp@0.3.6
 That JSON is the notation most clients read. Codex wants TOML, VS Code wants `servers`,
 opencode wants one `command` array — `eunomia-mcp config --client <name>` writes each.
 
-Check it: `npx -y eunomia-mcp status --treasury <C…>` — `canSpend: true` with
+Check it: `npx -y eunomia-mcp@0.3.6 status --treasury <C…>` — `canSpend: true` with
 `session.isThisAgent: true` means the handshake worked.
 
 ## What the agent gets

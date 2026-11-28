@@ -1,6 +1,6 @@
 # Try it in 5 minutes
 
-*Türkçe versiyon: [Hızlı başlangıç](/try-it-tr)*
+*Türkçesi: [5 dakikada dene](/tr/try-it)*
 
 **What is Eunomia?** A bounded treasury on Stellar that lets you hand an AI agent real
 spending power, safely: the daily limit, the per-payment limit and the list of approved
@@ -35,7 +35,7 @@ fees, and the USDC or XLM you want the treasury to hold.
 
    ![Setup: what the treasury holds, the two limits, a first payee, one button](https://raw.githubusercontent.com/eunomia-finance/eunomia/main/docs/screenshots/setup.png)
 
-3. **Add funds** — on **Overview**, *Add funds* → amount → *Fund* → confirm. The deposit comes
+3. **Add funds** — on **Overview**, *Add funds* → amount → *Deposit* → confirm. The deposit comes
    from your wallet in the treasury's own token; the form shows how much USDC your wallet
    holds before you sign.
 4. **Approve a payee** — on **Payments**, add an address that may be paid. *(In a USDC

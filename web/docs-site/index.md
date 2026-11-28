@@ -21,6 +21,9 @@ while the beta lasts.
 4. **Hand it to your agent on a Leash** — a spending cap and a time limit. Any MCP agent
    connects with one command (`npx eunomia-mcp`); it pays on its own, no popups; every
    payment is still checked against your rules, and you can revoke instantly.
+5. **Ask it for something** — the agent finds a paid service in a catalog (reading a web
+   page, making an image, a search), pays for that one call from the treasury, and tells
+   you what it paid. No API key, no subscription.
 
 Signing in with a passkey needs no wallet and no seed phrase: the passkey controls a
 Stellar smart wallet, and transaction fees are sponsored. It stays self-custodial — the
@@ -43,12 +46,23 @@ you can verify, not something you have to trust.
 ## Start here
 
 - [Try it in 5 minutes](/try-it) — start small: it is real money.
-- [Türkçe hızlı başlangıç](/try-it-tr)
-- [Connect your agent](/connect-your-agent) — `eunomia-mcp`: one command, a full toolset.
+- [Connect your agent](/connect-your-agent) — one command; Claude, Codex, Gemini, Cursor,
+  VS Code, or a local model.
+- [The rules](/rules) — every limit the contract enforces, and where you set it.
+- [What your agent can buy](/services) — the service catalog, prices, and how a purchase works.
+- [Your controls](/controls) — deposit, withdraw, pause, revoke: what you can do, and where.
+- [When something does not work](/troubleshooting) — the problems builders hit, and the way out.
+- [Security model](/security) — what is enforced, what was reviewed, what is still open.
+
+*Bu dokümanın Türkçesi: [Türkçe](/tr/).*
+
+## For developers
+
 - [Architecture](/architecture) — the contracts and how they fit.
+- [Contracts & addresses](/contracts) — what is deployed, and the error codes.
 - [Confidential compliance (ZK)](/zk) — prove the rules held, reveal nothing.
 - [Playbook](/playbook) — how to build policy-bounded agent spending on Stellar, with or
   without Eunomia.
 - [Ecosystem comparison](/comparison) — where Eunomia sits among the platform pieces, funded
   projects and 2026 hackathon work on the same problem, sourced.
-- [Contracts & addresses](/contracts) · [Security model](/security)
+- [Roadmap](/roadmap)

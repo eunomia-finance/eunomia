@@ -51,49 +51,135 @@ export default defineConfig({
       },
     ],
   ],
+  // Two languages, the same pages in each: English at the root, Turkish under /tr/. The
+  // sidebar puts what an owner needs first — start, then use — and what a developer or a
+  // reviewer reads (contracts, ZK, the playbook, the comparison) under its own heading, so a
+  // newcomer does not meet it before the quick start.
+  locales: {
+    root: {
+      label: "English",
+      lang: "en",
+      themeConfig: {
+        lastUpdated: { text: "Last updated" },
+        editLink: {
+          pattern: "https://github.com/eunomia-finance/eunomia/edit/main/web/docs-site/:path",
+          text: "Edit this page on GitHub",
+        },
+        // the way back to the site is a labeled nav link, not a hidden affordance
+        // on the logo — the logo keeps its conventional job (docs home)
+        nav: [
+          { text: "← eunomia.finance", link: "https://eunomia.finance" },
+          { text: "GitHub", link: "https://github.com/eunomia-finance/eunomia" },
+        ],
+        sidebar: [
+          {
+            text: "Start",
+            items: [
+              { text: `What is ${NAME}?`, link: "/" },
+              { text: "Try it (5 minutes)", link: "/try-it" },
+              { text: "Connect your agent", link: "/connect-your-agent" },
+            ],
+          },
+          {
+            text: "Use it",
+            items: [
+              { text: "The rules", link: "/rules" },
+              { text: "What your agent can buy", link: "/services" },
+              { text: "Your controls", link: "/controls" },
+              { text: "When something does not work", link: "/troubleshooting" },
+              { text: "Security model", link: "/security" },
+            ],
+          },
+          {
+            text: "For developers",
+            items: [
+              { text: "Architecture", link: "/architecture" },
+              { text: "Contracts & addresses", link: "/contracts" },
+              { text: "Confidential compliance (ZK)", link: "/zk" },
+              { text: "Playbook: agent spending on Stellar", link: "/playbook" },
+              { text: "Ecosystem comparison", link: "/comparison" },
+              { text: "Roadmap", link: "/roadmap" },
+              { text: "Changelog ↗", link: "https://github.com/eunomia-finance/eunomia/blob/main/CHANGELOG.md" },
+            ],
+          },
+        ],
+      },
+    },
+    tr: {
+      label: "Türkçe",
+      lang: "tr",
+      link: "/tr/",
+      title: `${NAME} Doküman`,
+      description: "Ajanına cüzdanını değil, bütçe ver. Stellar'da sınırlı ajan kasaları.",
+      themeConfig: {
+        lastUpdated: { text: "Son güncelleme" },
+        editLink: {
+          pattern: "https://github.com/eunomia-finance/eunomia/edit/main/web/docs-site/:path",
+          text: "Bu sayfayı GitHub'da düzenle",
+        },
+        outline: { label: "Bu sayfada" },
+        docFooter: { prev: "Önceki", next: "Sonraki" },
+        returnToTopLabel: "Başa dön",
+        sidebarMenuLabel: "Menü",
+        langMenuLabel: "Dil",
+        nav: [
+          { text: "← eunomia.finance", link: "https://eunomia.finance" },
+          { text: "GitHub", link: "https://github.com/eunomia-finance/eunomia" },
+        ],
+        sidebar: [
+          {
+            text: "Başla",
+            items: [
+              { text: `${NAME} nedir?`, link: "/tr/" },
+              { text: "5 dakikada dene", link: "/tr/try-it" },
+              { text: "Ajanını bağla", link: "/tr/connect-your-agent" },
+            ],
+          },
+          {
+            text: "Kullan",
+            items: [
+              { text: "Kurallar", link: "/tr/rules" },
+              { text: "Ajanın ne satın alabilir", link: "/tr/services" },
+              { text: "Senin kontrollerin", link: "/tr/controls" },
+              { text: "Bir şey çalışmıyorsa", link: "/tr/troubleshooting" },
+              { text: "Güvenlik modeli", link: "/tr/security" },
+            ],
+          },
+          {
+            text: "Geliştiriciler için",
+            items: [
+              { text: "Mimari", link: "/tr/architecture" },
+              { text: "Kontratlar ve adresler", link: "/tr/contracts" },
+              { text: "Gizli uyum (ZK)", link: "/tr/zk" },
+              { text: "Playbook: Stellar'da ajan harcaması", link: "/tr/playbook" },
+              { text: "Ekosistem karşılaştırması", link: "/tr/comparison" },
+              { text: "Yol haritası", link: "/tr/roadmap" },
+              { text: "Changelog ↗", link: "https://github.com/eunomia-finance/eunomia/blob/main/CHANGELOG.md" },
+            ],
+          },
+        ],
+      },
+    },
+  },
   themeConfig: {
     logo: { src: "/favicon.svg", alt: `${NAME}` },
-    search: { provider: "local" },
-    lastUpdated: { text: "Last updated" },
-    editLink: {
-      pattern: "https://github.com/eunomia-finance/eunomia/edit/main/web/docs-site/:path",
-      text: "Edit this page on GitHub",
+    search: {
+      provider: "local",
+      options: {
+        locales: {
+          tr: {
+            translations: {
+              button: { buttonText: "Ara", buttonAriaLabel: "Ara" },
+              modal: {
+                noResultsText: "Sonuç yok:",
+                resetButtonTitle: "Aramayı temizle",
+                footer: { selectText: "seç", navigateText: "gez", closeText: "kapat" },
+              },
+            },
+          },
+        },
+      },
     },
-    // the way back to the site is a labeled nav link, not a hidden affordance
-    // on the logo — the logo keeps its conventional job (docs home)
-    nav: [
-      { text: "← eunomia.finance", link: "https://eunomia.finance" },
-      { text: "GitHub", link: "https://github.com/eunomia-finance/eunomia" },
-    ],
-    sidebar: [
-      {
-        text: "Concepts",
-        items: [
-          { text: `What is ${NAME}?`, link: "/" },
-          { text: "Architecture", link: "/architecture" },
-          { text: "Confidential compliance (ZK)", link: "/zk" },
-        ],
-      },
-      {
-        text: "Use it",
-        items: [
-          { text: "Try it (5 minutes)", link: "/try-it" },
-          { text: "Hızlı başlangıç (TR)", link: "/try-it-tr" },
-          { text: "Connect your agent (MCP)", link: "/connect-your-agent" },
-          { text: "Playbook: agent spending on Stellar", link: "/playbook" },
-        ],
-      },
-      {
-        text: "Reference",
-        items: [
-          { text: "Contracts & Addresses", link: "/contracts" },
-          { text: "Security Model", link: "/security" },
-          { text: "Ecosystem comparison", link: "/comparison" },
-          { text: "Roadmap", link: "/roadmap" },
-          { text: "Changelog ↗", link: "https://github.com/eunomia-finance/eunomia/blob/main/CHANGELOG.md" },
-        ],
-      },
-    ],
     socialLinks: [{ icon: "github", link: "https://github.com/eunomia-finance/eunomia" }],
   },
 });
