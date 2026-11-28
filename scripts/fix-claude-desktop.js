@@ -11,7 +11,7 @@ const creds = fs.existsSync(credDir) ? fs.readdirSync(credDir).filter((f) => /^C
 if (creds.length === 0) { console.log("HATA: ajan anahtari bulunamadi (" + credDir + ")"); process.exit(1); }
 creds.sort((a, b) => fs.statSync(path.join(credDir, b)).mtimeMs - fs.statSync(path.join(credDir, a)).mtimeMs);
 const treasury = creds[0].replace(".json", "");
-const entry = { command: "cmd", args: ["/c", "npx", "-y", "eunomia-mcp@0.3.4"], env: { EUNOMIA_TREASURY: treasury, EUNOMIA_NETWORK: "pubnet" } };
+const entry = { command: "cmd", args: ["/c", "npx", "-y", "eunomia-mcp@0.3.6"], env: { EUNOMIA_TREASURY: treasury, EUNOMIA_NETWORK: "pubnet" } };
 
 // Every claude_desktop_config.json under the user's AppData: the classic folder, a packaged
 // install's own copy of Roaming, and wherever else a build keeps it. Looked for, not assumed —
