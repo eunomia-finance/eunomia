@@ -25,8 +25,8 @@ fees, and the USDC or XLM you want the treasury to hold.
 
 ## Steps
 
-1. **Sign in** — *Create your treasury with a passkey*, and confirm with your face,
-   fingerprint or PIN. (Prefer a wallet? *I have a wallet* → pick yours. On a phone, choose
+1. **Sign in** — no wallet? *Start with a passkey*, and confirm with your face,
+   fingerprint or PIN. (Have a wallet? *Connect wallet* → pick yours. On a phone, choose
    **WalletConnect** and scan the QR.)
 2. **Set the rules and create — one signature.** The treasury holds **USDC** unless you
    switch it to **XLM**. Enter a daily limit and a per-payment limit → *Create treasury* →
@@ -53,8 +53,9 @@ fees, and the USDC or XLM you want the treasury to hold.
    and a duration, **Connect agent**: your wallet signs a few times in a row (the agent's
    account, its payee approvals, the Leash). The agent's secret never leaves its machine. The
    command adds the server to your MCP client by itself; from then on the agent has
-   `check_budget`, `pay`, `request_exception` and friends — and refusals come back to it with
-   the contract's own error codes. *Revoke Leash* takes control back instantly.
+   `check_budget`, `pay`, `find_services`, `call_service` and the rest — and refusals come
+   back to it with the contract's own error codes. *Revoke the agent* takes control back
+   instantly.
 
    ![Agent: an active Leash with its cap and countdown, and the command to connect an external agent](screenshots/agent-leash.png)
 

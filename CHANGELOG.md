@@ -7,6 +7,17 @@ deployed addresses and on-chain proofs in [`DEPLOYMENT.md`](DEPLOYMENT.md).
 
 ## [Unreleased]
 
+- **Fixed (docs: what no longer matched the app)** — an audit of the docs site against the
+  code. The site's *Try it* pages (English and Turkish) had fallen behind their copies in
+  `docs/`: an unpinned command, an RPC variable that is no longer needed, a button that is
+  now **Connect agent** and a multi-signature flow they did not mention. Both copies also
+  named an entry screen that is gone — it is *Start with a passkey* / *Connect wallet* now —
+  and *Revoke Leash*, which reads *Revoke the agent*. *Connect your agent* listed six of the
+  server's twelve tools: the six that buy services (`find_services`, `call_service`, the
+  float, `request_budget`) are there now. The roadmap still called the mainnet deployment
+  the next step, a month after it happened. The security page counted three reviews of
+  five, and its open list now names the float, the agent's key file and the deposit cap's
+  limits. The factory's test count was 12 of 17.
 - **Changed (landing page, second pass)** — after the first review on the live site.
   *Hero:* the lede now says what Eunomia is, and the bottom of the screen is the path to a
   paying agent in four steps (open a treasury · fund it and set the rules · connect the

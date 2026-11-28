@@ -35,10 +35,14 @@ are prepared to lose; see [Roadmap](/roadmap) for what comes before the cap goes
 
 ## Audit history
 
-Three agent-assisted internal reviews: 2026-06-03 (pre-ZK), 2026-07-07 (fresh eyes, after
-M2) and 2026-08-05 (full scope: contracts, data layer, web, CI/CD, supply chain, git
-history). **No critical findings, and no path found for a compromised agent key, a
-malicious payee or a third party to drain a treasury.** Highlights of what was closed:
+Five agent-assisted internal reviews: 2026-06-03 (pre-ZK), 2026-07-07 (fresh eyes, after
+M2), 2026-08-05 (full scope: contracts, data layer, web, CI/CD, supply chain, git
+history), 2026-10-20 → 22 (before mainnet: the factory, `eunomia-mcp`, the relay, the
+passkey signing path) and 2026-11-14 (the contracts as deployed, and everything off chain,
+before the first real-money runs). **No critical findings, and no path found for a
+compromised agent key, a malicious payee or a third party to drain a treasury.** None of
+these is an external audit; one is on the roadmap before the deposit cap goes. Highlights
+of what was closed:
 
 | Finding | Closure |
 | --- | --- |
@@ -58,7 +62,13 @@ malicious payee or a third party to drain a treasury.** Highlights of what was c
 the contract-side check is open) · activity telemetry is hardened but not yet verified
 against the ledger server-side, so treat those numbers as telemetry, not proof · with the
 reputation gate on, the registry's controller can admit payees at full limits (needs a
-lower cap). Every finding and its status:
+lower cap) · **the float is outside the contract**: services are paid from the agent's own
+account, so the chain bounds how much can reach it and until when, and which service is
+bought is kept by `eunomia-mcp` on the agent's machine — the worst case is the budget you
+approved, spent on something you did not mean · the agent's key is a file on the agent's
+machine and pays its own fees: whoever holds it can spend up to the Leash's cap until you
+revoke it · the deposit cap bounds the balance, not who sends: anyone can transfer tokens
+to a treasury, and you withdraw the excess to make room. Every finding and its status:
 [`SECURITY.md`](https://github.com/eunomia-finance/eunomia/blob/main/SECURITY.md).
 
 ## Known limitations (honest scope)

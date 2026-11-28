@@ -64,7 +64,7 @@ already true:
 - start the Leash.
 
 If a signature is refused, press the button again: it continues from that step. The agent
-adds its own USDC trustline the first time it funds a float. *Revoke Leash* on the same page
+adds its own USDC trustline the first time it funds a float. *Revoke the agent* on the same page
 ends it instantly.
 
 **3 · Add the server to your MCP client.** Easiest: copy the block `eunomia-mcp init`
@@ -94,6 +94,10 @@ Check it: `npx -y eunomia-mcp status --treasury <C…>` — `canSpend: true` wit
 | `check_budget` | What it may spend right now: per-payment cap, what is left of the rolling 24 hours, the Leash (cap, spent, expiry), free balance, and the `unit` every amount is in (`"USDC"`, `"XLM"`). Given an `amount`, it answers ahead of time with the **contract's own refusal codes**. |
 | `list_allowed_payees` · `check_payee` | Who the treasury will pay — rebuilt from the contract's events and re-verified on-chain, or the exact answer for one address. |
 | `pay` | `to` + `amount`, or an **x402** payment requirement (one entry of a `402` response's `accepts[]`, in the treasury's asset). Signed by the Leash key, no prompt. A refusal is not an error: it comes back with the stage it was refused at and the contract's code. |
+| `find_services` | Paid APIs from the ROZO MPP Router catalog (Stellar mainnet USDC): what each one does, its price per call, the address it settles to, and whether ROZO has paid through it itself. Free to ask. |
+| `fund_float` · `float_status` · `sweep_float` | Services are paid from a small **float** on the agent's own account. `fund_float` moves money there from the treasury — an ordinary `pay()`, so every limit applies; `float_status` shows what is in it and what was bought; `sweep_float` sends the rest back to the treasury. |
+| `call_service` | One request to a paid service; its `402` is paid from the float — only while your Leash is running, within the price ceiling the agent names, the per-payment cap and the float, and only to a payee you approved. Returns the service's answer and the payment's transaction hash. |
+| `request_budget` | For a task that needs more than the Leash allows: a link you open in the app and approve with one signature — an amount, a deadline, and the payees it may reach. |
 | `request_exception` · `check_exception` | When the rules say no, the agent asks you. The request is a data entry on the agent's own Stellar account — no server in between — and shows up on your **Agent** page. You resolve it with an ordinary on-chain action (approve the payee, raise a limit, start a bigger Leash); the agent sees `approved` and pays. |
 
 ## What a refusal looks like

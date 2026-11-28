@@ -25,8 +25,8 @@ ve kasanın tutmasını istediğin USDC ya da XLM'e ihtiyacı var.
 
 ## Adımlar
 
-1. **Giriş yap** — *Create your treasury with a passkey* → yüzün, parmak izin ya da PIN'inle
-   onayla. (Cüzdan mı tercih ediyorsun? *I have a wallet* → kendininkini seç. Telefonda
+1. **Giriş yap** — cüzdanın yok mu? *Passkey ile başla* → yüzün, parmak izin ya da PIN'inle
+   onayla. (Cüzdanın var mı? *Cüzdanı bağla* → kendininkini seç. Telefonda
    **WalletConnect**'i seçip QR'ı okut.)
 2. **Kuralları koy ve oluştur — tek imza.** Kasa varsayılan olarak **USDC** tutar; istersen
    **XLM**'e çevirirsin. Günlük limiti ve ödeme başına limiti gir → *Create treasury* → bir
@@ -49,13 +49,14 @@ ve kasanın tutmasını istediğin USDC ya da XLM'e ihtiyacı var.
 
    ![Overview: son karar reddedilmiş, izin verilen ve reddedilen ödemelerin defteri, bütçe sayacı, Leash](https://raw.githubusercontent.com/eunomia-finance/eunomia/main/docs/screenshots/overview.png)
 
-7. **Ajana devret (artık onay penceresi yok)** — **Agent** sayfasının yazdığı komutu kopyala —
-   `npx -y eunomia-mcp init --treasury <kasa kimliğin>` — ve ajanın çalıştığı makinede,
-   `EUNOMIA_RPC_URL`'yi bir Stellar mainnet RPC'sine ayarlayarak çalıştır. Yazdırdığı açık
-   anahtarı yapıştır, bir üst sınır ve süre gir, **Authorise agent**. Ajanın gizli anahtarı
-   kendi makinesinden hiç çıkmaz. Komut, MCP istemcine ekleyeceğin ayarı da yazdırır; ondan
-   sonra ajanın elinde `check_budget`, `pay`, `request_exception` ve diğerleri olur — retler
-   ona kontratın kendi hata kodlarıyla döner. *Revoke Leash* kontrolü anında geri alır.
+7. **Ajana devret (artık onay penceresi yok)** — **Ajan** sayfasının yazdığı komutu kopyala —
+   `npx -y eunomia-mcp@0.3.6 init --treasury <kasa kimliğin> --client claude-code` — ve ajanın çalıştığı makinede çalıştır. Yazdırdığı açık
+   anahtarı yapıştır, bir üst sınır ve süre gir, **Ajanı bağla**: cüzdanın art arda birkaç
+   imza ister (ajanın hesabı, alıcı onayları, Leash). Ajanın gizli anahtarı
+   kendi makinesinden hiç çıkmaz. Komut sunucuyu MCP istemcine kendisi ekler; ondan
+   sonra ajanın elinde `check_budget`, `pay`, `find_services`, `call_service` ve diğerleri
+   olur — retler ona kontratın kendi hata kodlarıyla döner. *Ajanın yetkisini iptal et*
+   kontrolü anında geri alır.
 
    ![Agent: üst sınırı ve geri sayımıyla aktif bir Leash, dış ajan bağlama komutu](https://raw.githubusercontent.com/eunomia-finance/eunomia/main/docs/screenshots/agent-leash.png)
 

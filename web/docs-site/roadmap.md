@@ -39,9 +39,10 @@ interactions · published feedback summary.
 Treasury v4 (monthly budget, payee caps, task budgets, a deposit cap) · a review of the
 factory, `eunomia-mcp` and the relay, high and medium findings closed · a relay bounded by
 rate limits and a daily fee budget · a mainnet-only app with no keys in the bundle · Circle
-**USDC** deposited from the owner's wallet — done. Next: the **mainnet deployment** with the
-beta's deposit cap · fee sponsorship for agent accounts · an **external audit** before the cap
-goes · a multi-party **trusted-setup ceremony**, then the ZK verifier on mainnet.
+**USDC** deposited from the owner's wallet · the **mainnet deployment** of the factory and
+the registry, with the beta's deposit cap (2026-10-24) — done. Next: fee sponsorship for
+agent accounts · an **external audit** before the cap goes · a multi-party **trusted-setup
+ceremony**, then the ZK verifier on mainnet.
 
 ## M4 — Ecosystem integrations
 
@@ -60,7 +61,7 @@ data, not assumption) · ecosystem partnerships formalized.
 
 ---
 
-**Where we are:** M1, M2 and M2.5 are shipped; M3 is in progress, and the contracts' mainnet
-deployment is the next step. Progress is tracked in the
+**Where we are:** M1, M2 and M2.5 are shipped; M3 is in progress — the contracts are on
+mainnet, in a capped beta. Progress is tracked in the
 [commit history](https://github.com/eunomia-finance/eunomia/commits/main) and
 [`CHANGELOG.md`](https://github.com/eunomia-finance/eunomia/blob/main/CHANGELOG.md).

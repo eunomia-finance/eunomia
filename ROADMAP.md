@@ -41,7 +41,7 @@ Real money, bounded twice: by the owner's rules, and by a deposit cap on every t
 - [x] **A relay that cannot be drained** — rate limits per IP and per wallet, a per-call fee cap, a fee-account floor and a daily fee budget
 - [x] **Mainnet only** — the app is built for one network and refuses to build without a pinned RPC; no keys, no demo and no test-network endpoint can ship in the bundle; the agent always brings its own key
 - [x] **Mainnet USDC** — Circle's USDC, deposited from the owner's wallet through the treasury's capped `deposit`
-- [ ] **Mainnet deployment** — the factory and the registry, with the beta's deposit cap
+- [x] **Mainnet deployment** — the factory and the registry, with the beta's deposit cap (2026-10-24; addresses in [`DEPLOYMENT.md`](DEPLOYMENT.md))
 - [ ] Fee sponsorship for agent accounts (today the agent's key pays its own fees)
 - [ ] An **external audit**, before the deposit cap goes
 - [ ] Multi-party **trusted-setup ceremony** for the ZK circuit (replacing the single-party dev setup), then the verifier on mainnet
