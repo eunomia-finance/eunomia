@@ -76,7 +76,7 @@ export default function PrismStatic({ onEnter }: { onEnter: () => void }) {
         <p className="pz__lede">{c.hero.lede}</p>
         <div className="pz__actions">
           <OpenButton c={c} onEnter={onEnter} />
-          <a className="pz-btn pz-btn--line" href="/docs/">
+          <a className="pz-btn pz-btn--line" href={c.docs.home}>
             {c.hero.docs}
           </a>
         </div>
@@ -186,7 +186,7 @@ export default function PrismStatic({ onEnter }: { onEnter: () => void }) {
         <p className="pz__lede">{c.call.lede}</p>
         <div className="pz__actions">
           <OpenButton c={c} onEnter={onEnter} />
-          <a className="pz-btn pz-btn--line" href="/docs/">
+          <a className="pz-btn pz-btn--line" href={c.docs.home}>
             {c.call.docs}
           </a>
         </div>

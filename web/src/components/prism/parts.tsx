@@ -189,9 +189,9 @@ export function FooterLinks({ c }: { c: LandingContent }) {
       <div className="pz-foot__cols">
         <div>
           <span className="pz-foot__h">{c.call.product}</span>
-          <a href="/docs/">{c.nav.docs}</a>
-          <a href="/docs/connect-your-agent">{c.hero.steps[2].title}</a>
-          <a href="/docs/contracts">{c.proof.contract}</a>
+          <a href={c.docs.home}>{c.nav.docs}</a>
+          <a href={c.docs.connect}>{c.hero.steps[2].title}</a>
+          <a href={c.docs.contracts}>{c.proof.contract}</a>
         </div>
         <div>
           <span className="pz-foot__h">{c.call.resources}</span>

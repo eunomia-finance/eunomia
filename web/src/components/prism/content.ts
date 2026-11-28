@@ -5,7 +5,7 @@
 // have not bought ourselves is marked as only listed; what is not live yet is listed as not
 // live. The rules' drawings use made-up amounts, and say so on the drawing.
 import { EXPLORER } from "../../config";
-import { tx } from "../../lib/i18n";
+import { docsUrl, tx } from "../../lib/i18n";
 import type { SceneContent, ServiceCard } from "./scene";
 import { SERVICE_COUNT } from "./timeline";
 
@@ -93,6 +93,8 @@ export interface LandingContent {
   next: { eyebrow: string; title: string; lede: string; shelves: Shelf[]; note: string };
   call: { title: string; lede: string; docs: string; tag: string; line: string; by: string; product: string; resources: string; onChain: string };
   links: { repo: string; security: string; roadmap: string; changelog: string; evidence: string };
+  /** the docs site, in the page's language */
+  docs: { home: string; connect: string; contracts: string };
 }
 
 export function landingContent(): LandingContent {
@@ -327,6 +329,7 @@ export function landingContent(): LandingContent {
       resources: tx("Resources", "Kaynaklar"),
       onChain: tx("On-chain", "Zincirde"),
     },
+    docs: { home: docsUrl(), connect: docsUrl("connect-your-agent"), contracts: docsUrl("contracts") },
     links: {
       repo: REPO,
       security: `${REPO}/blob/main/SECURITY.md`,

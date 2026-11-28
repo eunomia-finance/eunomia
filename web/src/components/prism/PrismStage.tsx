@@ -344,7 +344,7 @@ export default function PrismStage({ onEnter }: { onEnter: () => void }) {
               {label}
             </button>
           ))}
-          <a data-arrive href="/docs/">
+          <a data-arrive href={c.docs.home}>
             {c.nav.docs}
           </a>
         </nav>
@@ -384,7 +384,7 @@ export default function PrismStage({ onEnter }: { onEnter: () => void }) {
           <p className="pz__lede">{c.hero.lede}</p>
           <div className="pz__actions">
             <OpenButton c={c} onEnter={onEnter} />
-            <a className="pz-btn pz-btn--line" href="/docs/">
+            <a className="pz-btn pz-btn--line" href={c.docs.home}>
               {c.hero.docs}
             </a>
           </div>
@@ -517,7 +517,7 @@ export default function PrismStage({ onEnter }: { onEnter: () => void }) {
           <p className="pz__lede">{c.call.lede}</p>
           <div className="pz__actions">
             <OpenButton c={c} onEnter={onEnter} />
-            <a className="pz-btn pz-btn--line" href="/docs/">
+            <a className="pz-btn pz-btn--line" href={c.docs.home}>
               {c.call.docs}
             </a>
           </div>

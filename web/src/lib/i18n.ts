@@ -54,6 +54,11 @@ export function useLang(): Lang {
   return useSyncExternalStore(subscribe, getLang, () => "en" as Lang);
 }
 
+/** A page of the docs site in the reader's language: the Turkish pages live under /docs/tr/. */
+export function docsUrl(page = ""): string {
+  return `/docs/${current === "tr" ? "tr/" : ""}${page}`;
+}
+
 /** The sentence in the current language. */
 export function tx(en: string, tr: string): string {
   return current === "tr" ? tr : en;

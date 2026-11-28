@@ -8,7 +8,7 @@ import BudgetRequestCard from "../components/BudgetRequestCard";
 import ExceptionRequests from "../components/ExceptionRequests";
 import { EXPLORER, fmtXlm, shortAddr } from "../config";
 import { CATALOG_PAYEES, stepLabel, type SetupStep } from "../lib/agentSetup";
-import { tx, useLang } from "../lib/i18n";
+import { docsUrl, tx, useLang } from "../lib/i18n";
 import { MCP_CLIENTS, initCommand, type McpClientId } from "../lib/mcpClients";
 import { useNow } from "../lib/useNow";
 import { useTreasury } from "../state/useTreasury";
@@ -120,7 +120,7 @@ export default function Agent() {
             "Any program that speaks MCP works. The command prints a block to paste into its settings; for Zed or Goose, see the docs.",
             "MCP konuşan her program olur. Komut, o programın ayarına yapıştıracağın bir blok yazdırır; Zed ve Goose için dokümana bak.",
           )}{" "}
-          <a className="linkbtn" href="/docs/connect-your-agent" target="_blank" rel="noreferrer">
+          <a className="linkbtn" href={docsUrl("connect-your-agent")} target="_blank" rel="noreferrer">
             {tx("docs", "doküman")} ↗
           </a>
         </div>

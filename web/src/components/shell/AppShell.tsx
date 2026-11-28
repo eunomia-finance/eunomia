@@ -5,7 +5,7 @@ import EunomiaMark from "../EunomiaMark";
 import WalletChip from "../WalletChip";
 import TreasurySwitcher from "./TreasurySwitcher";
 import { APP_PAGES, type AppPage, type View } from "../../lib/routes";
-import { setLang, tx, useLang } from "../../lib/i18n";
+import { docsUrl, setLang, tx, useLang } from "../../lib/i18n";
 import { useTheme } from "../landing/useTheme";
 import "./shell.css";
 import "./ledger.css";
@@ -72,7 +72,7 @@ export default function AppShell({
 
       <footer className="shell__foot">
         <span>{tx("Mainnet beta — real funds, capped deposits.", "Mainnet beta — gerçek para, sınırlı yatırım.")}</span>
-        <a className="shell__docs" href="/docs/" target="_blank" rel="noreferrer">
+        <a className="shell__docs" href={docsUrl()} target="_blank" rel="noreferrer">
           {tx("Docs", "Dokümanlar")} ↗
         </a>
       </footer>
