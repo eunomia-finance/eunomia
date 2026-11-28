@@ -1,8 +1,9 @@
 # Connect your agent
 
-[`eunomia-mcp`](https://www.npmjs.com/package/eunomia-mcp) puts any MCP agent — Claude
-included — on a Leash: it can check its budget and pay from your treasury on its own, and
-everything outside your rules is refused by the contract, not by the agent's good manners.
+[`eunomia-mcp`](https://www.npmjs.com/package/eunomia-mcp) puts any MCP agent on a Leash —
+Claude, Codex and the ChatGPT desktop app, Gemini, Cursor, VS Code, or a local model: it can
+check its budget and pay from your treasury on its own, and everything outside your rules
+is refused by the contract, not by the agent's good manners.
 
 The agent's key is made **on the agent's machine and never leaves it**. You, the owner, sign
 exactly one thing: a spending cap and a deadline for that key's public half.
@@ -12,12 +13,33 @@ exactly one thing: a spending cap and a deadline for that key's public half.
 **1 · On the agent's machine — make its key.**
 
 ```bash
-npx -y eunomia-mcp@0.3.5 init --treasury <your treasury id> --client claude-code
+npx -y eunomia-mcp@0.3.6 init --treasury <your treasury id> --client claude-code
 ```
 
-`--client` is `claude-code`, `claude-desktop` or `cursor`: the command then adds the server
-to that client by itself. Run again later — for a new release, or another client — it keeps
-the agent's key, so nothing has to be signed again.
+`--client` names the program your agent runs in; the command then adds the server to it by
+itself. Run again later — for a new release, or another client — it keeps the agent's key,
+so nothing has to be signed again.
+
+| `--client` | Sets up |
+| --- | --- |
+| `claude-code` · `claude-desktop` | Claude Code · Claude Desktop |
+| `codex` | Codex CLI, the Codex IDE extension and the ChatGPT desktop app — they share one config |
+| `gemini` | Gemini CLI (it connects in a folder you have trusted: `gemini trust`) |
+| `cursor` · `windsurf` · `kiro` | Cursor · Windsurf · Kiro |
+| `vscode` | VS Code with GitHub Copilot |
+| `qwen` | Qwen Code |
+| `opencode` | [opencode](https://opencode.ai) — the usual way to run a **local or open-source model** (Ollama, LM Studio) as an agent |
+
+**Something else?** The server is plain MCP over stdio, so any program that speaks MCP can
+start it. Leave `--client` out and `init` prints a block to paste;
+`eunomia-mcp config --client zed` (or `goose`, `codex`, `vscode`, `opencode`, `json`) prints
+it in that program's own notation. `json` is what Cline, LM Studio and the JetBrains
+assistants read.
+
+**What does not work:** a client that only takes *remote* MCP servers — ChatGPT on the web,
+or Open WebUI without the `mcpo` bridge. The server runs on the agent's machine on purpose:
+that is where the agent's key stays. Ollama itself runs models, it is not an MCP client —
+run the model through opencode.
 
 The agent talks to Stellar through `https://eunomia.finance/api/rpc` unless `EUNOMIA_RPC_URL`
 names another mainnet RPC.
@@ -51,13 +73,16 @@ with your treasury id (56 characters, starts with C).
 
 ```bash
 # Claude Code
-claude mcp add eunomia -e EUNOMIA_TREASURY=<C…> -- npx -y eunomia-mcp@0.3.5
+claude mcp add eunomia -e EUNOMIA_TREASURY=<C…> -- npx -y eunomia-mcp@0.3.6
 ```
 
 ```json
-{ "mcpServers": { "eunomia": { "command": "npx", "args": ["-y", "eunomia-mcp@0.3.5"],
+{ "mcpServers": { "eunomia": { "command": "npx", "args": ["-y", "eunomia-mcp@0.3.6"],
   "env": { "EUNOMIA_TREASURY": "<C…>" } } } }
 ```
+
+That JSON is the notation most clients read. Codex wants TOML, VS Code wants `servers`,
+opencode wants one `command` array — `eunomia-mcp config --client <name>` writes each.
 
 Check it: `npx -y eunomia-mcp status --treasury <C…>` — `canSpend: true` with
 `session.isThisAgent: true` means the handshake worked.

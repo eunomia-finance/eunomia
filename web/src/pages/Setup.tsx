@@ -8,6 +8,7 @@ import { useTreasury } from "../state/useTreasury";
 import { freshSalt, predictTreasuryId } from "../lib/createTreasury";
 import { needsFunding, MIN_XLM } from "../lib/funding";
 import { tx, useLang } from "../lib/i18n";
+import { initCommand as mcpInitCommand } from "../lib/mcpClients";
 import { passkeyCapability, type PasskeyCapability } from "../lib/passkeySupport";
 import RecoverySetup from "../components/RecoverySetup";
 import RecoveryRestore from "../components/RecoveryRestore";
@@ -32,7 +33,7 @@ export default function Setup() {
   // The salt decides the treasury's address, so it is drawn when the form opens, not at the
   // moment of signing: an agent connected below needs that address before it exists.
   const [salt, setSalt] = useState(freshSalt);
-  const initCommand = `npx -y eunomia-mcp@0.3.5 init --treasury ${predictTreasuryId(salt)}`;
+  const initCommand = mcpInitCommand(predictTreasuryId(salt));
   const [copied, setCopied] = useState(false);
   const copyInit = () => {
     void navigator.clipboard?.writeText(initCommand);

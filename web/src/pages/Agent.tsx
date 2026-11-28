@@ -9,16 +9,10 @@ import ExceptionRequests from "../components/ExceptionRequests";
 import { EXPLORER, fmtXlm, shortAddr } from "../config";
 import { CATALOG_PAYEES, stepLabel, type SetupStep } from "../lib/agentSetup";
 import { tx, useLang } from "../lib/i18n";
+import { MCP_CLIENTS, initCommand, type McpClientId } from "../lib/mcpClients";
 import { useNow } from "../lib/useNow";
 import { useTreasury } from "../state/useTreasury";
 
-/** The AI clients `eunomia-mcp init --client` can set up by itself. */
-const CLIENTS = [
-  { id: "claude-code", label: "Claude Code" },
-  { id: "claude-desktop", label: "Claude Desktop" },
-  { id: "cursor", label: "Cursor" },
-] as const;
-type ClientId = (typeof CLIENTS)[number]["id"];
 
 const STEP_MARK: Record<SetupStep["status"], string> = { todo: "○", signing: "…", done: "✓", failed: "✕", manual: "!" };
 
@@ -32,15 +26,16 @@ export default function Agent() {
   const [agentKey, setAgentKey] = useState("");
   const [err, setErr] = useState("");
   const [copied, setCopied] = useState(false);
-  const [client, setClient] = useState<ClientId>("claude-code");
+  const [client, setClient] = useState<McpClientId | "other">("claude-code");
   const [catalog, setCatalog] = useState(true);
   const [steps, setSteps] = useState<SetupStep[]>([]);
   // A budget request link (eunomia-mcp request_budget) lands here with its fields in the query.
   const [hasRequest, setHasRequest] = useState(() => new URLSearchParams(window.location.search).has("sig"));
 
-  const initCommand = `npx -y eunomia-mcp@0.3.5 init --treasury ${t.treasuryId ?? "<treasury id>"} --client ${client}`;
+  const picked = client === "other" ? null : MCP_CLIENTS.find((c) => c.id === client);
+  const command_ = initCommand(t.treasuryId ?? "<treasury id>", client === "other" ? undefined : client);
   const copyInit = () => {
-    void navigator.clipboard?.writeText(initCommand);
+    void navigator.clipboard?.writeText(command_);
     setCopied(true);
     setTimeout(() => setCopied(false), 1400);
   };
@@ -93,15 +88,46 @@ export default function Agent() {
   const command = (
     <>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }} role="group" aria-label={tx("Your AI client", "Kullandığın program")}>
-        {CLIENTS.map((c) => (
-          <button key={c.id} className={`chip${client === c.id ? " is-on" : ""}`} onClick={() => setClient(c.id)} aria-pressed={client === c.id} type="button">
+        {MCP_CLIENTS.map((c) => (
+          <button
+            key={c.id}
+            className={`chip${client === c.id ? " is-on" : ""}`}
+            onClick={() => setClient(c.id)}
+            aria-pressed={client === c.id}
+            type="button"
+          >
             {c.label}
           </button>
         ))}
+        {/* Anything else that speaks MCP: the command prints the entry to paste. */}
+        <button className={`chip${client === "other" ? " is-on" : ""}`} onClick={() => setClient("other")} aria-pressed={client === "other"} type="button">
+          {tx("Another", "Başka")}
+        </button>
       </div>
+      {picked && "also" in picked && (
+        <div className="panel__note" style={{ marginTop: 6 }}>
+          {tx(`This choice also sets up: ${picked.also}.`, `Bu seçim şunu da kurar: ${picked.also}.`)}
+        </div>
+      )}
+      {picked && "local" in picked && (
+        <div className="panel__note" style={{ marginTop: 6 }}>
+          {tx(`For a local or open-source model (${picked.local}): run it through opencode.`, `Yerel ya da açık kaynak model (${picked.local}) kullanıyorsan: opencode üzerinden çalıştır.`)}
+        </div>
+      )}
+      {client === "other" && (
+        <div className="panel__note" style={{ marginTop: 6 }}>
+          {tx(
+            "Any program that speaks MCP works. The command prints a block to paste into its settings; for Zed or Goose, see the docs.",
+            "MCP konuşan her program olur. Komut, o programın ayarına yapıştıracağın bir blok yazdırır; Zed ve Goose için dokümana bak.",
+          )}{" "}
+          <a className="linkbtn" href="/docs/connect-your-agent" target="_blank" rel="noreferrer">
+            {tx("docs", "doküman")} ↗
+          </a>
+        </div>
+      )}
       {/* The whole command, with this treasury's id and the client in it: `init` refuses to
           run without an id, and it sets the client up by itself only when told which one. */}
-      <span className="code" style={{ marginTop: 6 }}>{initCommand}</span>
+      <span className="code" style={{ marginTop: 6 }}>{command_}</span>
       <div>
         <button className="linkbtn" onClick={copyInit} type="button" aria-live="polite">
           {copied ? tx("copied", "kopyalandı") : tx("copy command", "komutu kopyala")}
@@ -178,8 +204,8 @@ export default function Agent() {
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontSize: 13.5, marginBottom: 6 }}>
                     {tx(
-                      "Pick your AI client. Then open a terminal on that computer (on Windows: Start → PowerShell), paste this and press Enter. Not in the Claude chat — in the terminal.",
-                      "Kullandığın programı seç. Sonra o bilgisayarda terminali aç (Windows'ta: Başlat → PowerShell), bunu yapıştır ve Enter'a bas. Claude'un sohbetine değil — terminale.",
+                      "Pick your AI client. Then open a terminal on that computer (on Windows: Start → PowerShell), paste this and press Enter. Not in the chat window — in the terminal.",
+                      "Kullandığın programı seç. Sonra o bilgisayarda terminali aç (Windows'ta: Başlat → PowerShell), bunu yapıştır ve Enter'a bas. Sohbet penceresine değil — terminale.",
                     )}
                   </div>
                   {command}

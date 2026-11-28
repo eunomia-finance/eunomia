@@ -7,6 +7,15 @@ deployed addresses and on-chain proofs in [`DEPLOYMENT.md`](DEPLOYMENT.md).
 
 ## [Unreleased]
 
+- **Changed (app and docs: the ten clients, one place for the command)** — the Agent page
+  offered three programs and the docs named three. Both now list what `eunomia-mcp` 0.3.6
+  sets up — Claude Code, Claude Desktop, Cursor, Codex (and the ChatGPT desktop app),
+  Gemini CLI, VS Code, Windsurf, opencode for a local model, Kiro, Qwen Code — plus
+  "Another", which prints the block any other MCP client takes. The release and the list
+  live in `web/src/lib/mcpClients.ts`; a test holds them to the package's own version and
+  client list, so the app cannot print a command for a release or a client that is not
+  there. *Connect your agent* says what does not work and why (remote-only clients; Ollama
+  is a model runner, not a client).
 - **Added (eunomia-mcp 0.3.6: more clients than Claude and Cursor)** — `init --client` set
   up three programs; an owner who ran their agent in anything else was left with a JSON block
   and their client's documentation. It now sets up ten: `codex` (the Codex CLI, its IDE
