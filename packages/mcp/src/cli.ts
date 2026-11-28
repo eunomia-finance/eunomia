@@ -4,7 +4,7 @@
 import { parseArgs } from "node:util";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { computeBudget } from "./budget.js";
-import { CLIENTS, PINNED_PACKAGE, writeClientConfig, type ClientName } from "./clientConfig.js";
+import { CLIENTS, CLIENT_LABEL, CLIENT_NEXT, SNIPPET_ONLY, snippetFor, writeClientConfig, type ClientName, type SnippetName } from "./clientConfig.js";
 import { createCredential, credentialPath, isValidContractId, loadCredential, saveCredential } from "./credential.js";
 import { addTrustline } from "./float.js";
 import { toStroops, txUrl } from "./format.js";
@@ -19,11 +19,14 @@ import { treasuryUnit } from "./unit.js";
 const USAGE = `eunomia-mcp ${SERVER_VERSION} — connect an AI agent to a Eunomia treasury on Stellar
 
 usage:
-  eunomia-mcp [serve]                       run the MCP server on stdio (what Claude spawns)
-  eunomia-mcp init --treasury <C…> [--client claude-desktop|cursor|claude-code] [--force]
+  eunomia-mcp [serve]                       run the MCP server on stdio (what an MCP client spawns)
+  eunomia-mcp init --treasury <C…> [--client <name>] [--force]
                                             create this agent's credential, print the key the owner authorises,
                                             and with --client add the server to that client's config;
-                                            run again it keeps the key (--force makes a new one)
+                                            run again it keeps the key (--force makes a new one).
+                                            --client: ${CLIENTS.join(" | ")}
+                                            (codex is also the ChatGPT desktop app; opencode is the usual
+                                            way to run a local model — Ollama, LM Studio — as an agent)
   eunomia-mcp trustline [--treasury <C…>]   let the agent's account hold the treasury's token (USDC);
                                             fund_float does this by itself when it is missing
   eunomia-mcp status [--treasury <C…>]      what this agent may spend right now (JSON)
@@ -32,8 +35,11 @@ usage:
                                             exit 0 paid · 3 refused by policy · 1 error.
                                             --record-rejection: if the contract refuses, submit anyway so the
                                             refusal is recorded on the ledger with a tx hash (costs one fee)
-  eunomia-mcp config [--client json|claude-code|claude-desktop] [--treasury <C…>]
-                                            print the MCP client configuration for this treasury
+  eunomia-mcp config [--client <name>] [--treasury <C…>]
+                                            print the server's entry in a client's own notation, to paste:
+                                            any --client above, or ${SNIPPET_ONLY.join(" | ")}
+                                            (json is what most other MCP clients read: Cline, LM Studio,
+                                            the JetBrains assistants, …)
 
 Stellar mainnet only.
 env: EUNOMIA_TREASURY, EUNOMIA_RPC_URL (a mainnet RPC; default https://eunomia.finance/api/rpc), EUNOMIA_HOME (~/.eunomia), EUNOMIA_AGENT_SECRET,
@@ -90,23 +96,12 @@ function serverEnv(env: NodeJS.ProcessEnv): Record<string, string> {
   return envBlock;
 }
 
+const SNIPPET_NAMES: readonly string[] = [...CLIENTS, ...SNIPPET_ONLY];
+
+/** The server's entry in a client's notation, as that client on this machine would start it. */
 function configSnippet(env: NodeJS.ProcessEnv, client: string): string {
-  const envBlock = serverEnv(env);
-  switch (client) {
-    case "claude-code": {
-      const flags = Object.entries(envBlock).map(([k, v]) => `-e ${k}=${v}`).join(" ");
-      return `claude mcp add eunomia ${flags} -- npx -y ${PINNED_PACKAGE}`;
-    }
-    case "claude-desktop":
-    case "json":
-      return JSON.stringify(
-        { mcpServers: { eunomia: { command: "npx", args: ["-y", PINNED_PACKAGE], env: envBlock } } },
-        null,
-        2,
-      );
-    default:
-      throw new Error(`Unknown --client "${client}" — use json, claude-code or claude-desktop.`);
-  }
+  if (!SNIPPET_NAMES.includes(client)) throw new Error(`Unknown --client "${client}" — use one of: ${SNIPPET_NAMES.join(", ")}.`);
+  return snippetFor(client as SnippetName, serverEnv(env));
 }
 
 async function serve(): Promise<void> {
@@ -163,19 +158,26 @@ trustline is added by the agent itself the first time it funds a float.
 
 /** Write the client's config when --client names one we know; otherwise print the JSON. */
 function clientStep(env: NodeJS.ProcessEnv): string {
-  const client = opts.client as ClientName | undefined;
-  if (!client || !CLIENTS.includes(client)) {
-    return `Then add the server to your MCP client (or rerun with --client claude-desktop|cursor|claude-code):
+  const asked = opts.client;
+  // A client `init` cannot write for (Zed, Goose) still gets its own notation to paste.
+  if (asked && (SNIPPET_ONLY as readonly string[]).includes(asked)) {
+    return `Add this to your ${asked === "json" ? "MCP client" : asked} configuration:\n${configSnippet(env, asked)}`;
+  }
+  if (!asked || !(CLIENTS as readonly string[]).includes(asked)) {
+    const unknown = asked ? `"${asked}" is not a client this command sets up by itself. ` : "";
+    return `${unknown}Then add the server to your MCP client — rerun with --client ${CLIENTS.join(" | ")},
+or paste this (the notation most MCP clients read; \`eunomia-mcp config --client <name>\` prints others):
 ${configSnippet(env, "json")}`;
   }
+  const client = asked as ClientName;
+  const label = CLIENT_LABEL[client];
   try {
     const done = writeClientConfig(client, serverEnv(env));
-    if (client === "claude-code") return `Added to Claude Code (${done.where}). Start a new session to load it.`;
     const kept = done.backup ? ` (previous version kept as ${done.backup})` : "";
-    return `Added to ${client}: ${done.where}${kept}\nRestart ${client === "cursor" ? "Cursor" : "Claude Desktop"} to load it.`;
+    return `Added to ${label}: ${done.where}${kept}\n${CLIENT_NEXT[client]}`;
   } catch (e) {
     const why = e instanceof Error ? e.message : String(e);
-    return `Could not write the ${client} config (${why}). Add this yourself:\n${configSnippet(env, client === "claude-code" ? "claude-code" : "json")}`;
+    return `Could not set up ${label} (${why}). Add this yourself:\n${configSnippet(env, client)}`;
   }
 }
 

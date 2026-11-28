@@ -7,6 +7,20 @@ deployed addresses and on-chain proofs in [`DEPLOYMENT.md`](DEPLOYMENT.md).
 
 ## [Unreleased]
 
+- **Added (eunomia-mcp 0.3.6: more clients than Claude and Cursor)** — `init --client` set
+  up three programs; an owner who ran their agent in anything else was left with a JSON block
+  and their client's documentation. It now sets up ten: `codex` (the Codex CLI, its IDE
+  extension and the ChatGPT desktop app, which share one config — through `codex mcp add`),
+  `gemini`, `vscode` (GitHub Copilot), `windsurf`, `kiro`, `qwen`, and `opencode`, which is
+  how a local or open-source model (Ollama, LM Studio) is run as an agent. Each file is
+  merged and backed up as before; one that is not plain JSON is left alone and the entry
+  printed instead. `config --client <name>` prints the entry in a client's own notation —
+  TOML for Codex, `servers` for VS Code, `context_servers` for Zed, YAML for Goose — and
+  `json` for the many that read `mcpServers`. Every shape was read from the client's own
+  documentation or schema; Gemini CLI and opencode were run against the written file
+  (opencode connected to the server; Gemini lists it, and connects in a trusted folder).
+  Clients that take only remote MCP servers — ChatGPT on the web — are not supported: the
+  server stays on the agent's machine because the agent's key does.
 - **Changed (the landing page, and the way in)** — the landing page is a new one: a WebGL
   scene driven by the scroll, in the forest, ivory and gold of the app. Six acts — the one
   sentence behind a glass prism; what an agent can buy today, as cards with the catalog's

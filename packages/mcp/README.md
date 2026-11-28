@@ -1,6 +1,6 @@
 # eunomia-mcp
 
-Connect any MCP-capable AI agent (Claude Code, Claude Desktop, …) to a [Eunomia](https://eunomia.finance) treasury on Stellar.
+Connect any MCP-capable AI agent to a [Eunomia](https://eunomia.finance) treasury on Stellar — Claude, Codex and the ChatGPT desktop app, Gemini CLI, Cursor, VS Code, Windsurf, or a local model run through opencode.
 
 The agent gets a **scoped, revocable credential**. The treasury contract enforces the owner's budget **on-chain** — per-payment cap, rolling 24h limit, approved payees, a time-bound session cap — and refuses anything outside it. The agent never holds the funds and never sees the owner's key.
 
@@ -11,7 +11,7 @@ The agent gets a **scoped, revocable credential**. The treasury contract enforce
 **1. Create the agent's credential** (on the machine that runs the agent):
 
 ```bash
-npx -y eunomia-mcp@0.3.5 init --treasury <C…treasury id>
+npx -y eunomia-mcp@0.3.6 init --treasury <C…treasury id>
 ```
 
 The agent reads and submits through `https://eunomia.finance/api/rpc` unless `EUNOMIA_RPC_URL` names another Stellar mainnet RPC ([providers](https://developers.stellar.org/docs/data/apis/rpc/providers)) — set it if you would rather not depend on ours; the endpoint is rate-limited per address. `init` generates an Ed25519 key, stores it at `~/.eunomia/pubnet/<treasury>.json` (mode 0600) and prints the **agent public key**. The secret never leaves this machine.
@@ -20,7 +20,28 @@ The key pays its own transaction fees, so its account needs XLM before it can do
 
 **2. The treasury owner authorises that key** — Eunomia dashboard → your treasury → **Agent** → paste the public key, choose a spending cap and a duration → **Connect agent**. The owner's wallet signs, in a row, whatever the key still needs: its account, `add_payee` for the agent's own address and for the service catalog's settlement addresses, and one `set_session` for the Leash. The owner revokes it from the same page at any time (`revoke_session`), instantly.
 
-**3. Add the server to your MCP client** — let `init` write it: add `--client claude-desktop`, `--client cursor` or `--client claude-code` to the command in step 1. The client's config file is merged (other servers stay), the old one is kept as `.bak`, and on Windows the server is started through `cmd` so the desktop app finds `npx`. Then restart the client. Without `--client`, `init` prints the snippet and `eunomia-mcp config` prints it again; the manual steps below are for that case. Needs Node 20 or newer.
+**3. Add the server to your MCP client** — let `init` do it: add `--client <name>` to the command in step 1.
+
+| `--client` | Sets up | How |
+|---|---|---|
+| `claude-code` | Claude Code | runs `claude mcp add` |
+| `claude-desktop` | Claude Desktop | writes `claude_desktop_config.json` (and the packaged Windows install's own copy) |
+| `cursor` | Cursor | writes `~/.cursor/mcp.json` |
+| `codex` | Codex CLI, the Codex IDE extension and the ChatGPT desktop app (they share one config) | runs `codex mcp add` |
+| `gemini` | Gemini CLI | writes `~/.gemini/settings.json` — the server connects only in a folder you have trusted (`gemini trust`) |
+| `vscode` | VS Code with GitHub Copilot | writes the user `mcp.json` (the file **MCP: Open User Configuration** opens) |
+| `windsurf` | Windsurf | writes `~/.codeium/windsurf/mcp_config.json` |
+| `opencode` | [opencode](https://opencode.ai) — the usual way to run a **local or open-source model** (Ollama, LM Studio, …) as an agent | writes `~/.config/opencode/opencode.json` |
+| `kiro` | Kiro | writes `~/.kiro/settings/mcp.json` |
+| `qwen` | Qwen Code | writes `~/.qwen/settings.json` |
+
+A config file is merged (other servers and settings stay), the old one is kept beside it as `.bak`, and on Windows the server is started through `cmd` so the client finds `npx`. A file `init` cannot read as plain JSON — one with comments in it — is left alone, and the entry is printed for you to paste. Then start the client again. Needs Node 20 or newer.
+
+**Any other MCP client** — the server is plain MCP over stdio, so anything that speaks MCP can start it. `eunomia-mcp config --client <name>` prints the entry in that client's own notation: any name above, plus `zed`, `goose`, and `json` — the `mcpServers` notation Cline, LM Studio and the JetBrains assistants read. Without `--client`, `init` prints `json`.
+
+**What does not work:** a client that only takes *remote* MCP servers — ChatGPT on the web, Open WebUI without the [`mcpo`](https://github.com/open-webui/mcpo) bridge. This server runs on the agent's machine on purpose: that is where the agent's key stays. Ollama itself is a model runner, not an MCP client; run the model through opencode (`--client opencode`) or another client from the list.
+
+The manual steps below are for doing it by hand.
 
 **Claude Desktop** (works on the free plan; no `claude mcp add`, that command is for Claude Code):
 
@@ -31,7 +52,7 @@ The key pays its own transaction fees, so its account needs XLM before it can do
    "mcpServers": {
      "eunomia": {
        "command": "npx",
-       "args": ["-y", "eunomia-mcp@0.3.5"],
+       "args": ["-y", "eunomia-mcp@0.3.6"],
        "env": { "EUNOMIA_TREASURY": "<C…>" }
      }
    }
@@ -47,10 +68,35 @@ If Claude Desktop cannot find `npx` (common when Node came from nvm), set `"comm
 **Claude Code:**
 
 ```bash
-claude mcp add eunomia -e EUNOMIA_TREASURY=<C…> -- npx -y eunomia-mcp@0.3.5
+claude mcp add eunomia -e EUNOMIA_TREASURY=<C…> -- npx -y eunomia-mcp@0.3.6
 ```
 
-**Any other MCP client** (Cursor, Antigravity, …) takes the same `mcpServers` JSON shown above in its own config file.
+**Codex** (`~/.codex/config.toml`, shared with the ChatGPT desktop app):
+
+```toml
+[mcp_servers.eunomia]
+command = "npx"
+args = ["-y", "eunomia-mcp@0.3.6"]
+
+[mcp_servers.eunomia.env]
+EUNOMIA_TREASURY = "<C…>"
+```
+
+**opencode** (`~/.config/opencode/opencode.json`) — the command and its arguments are one array, and the variables are `environment`:
+
+```json
+{ "mcp": { "eunomia": { "type": "local", "command": ["npx", "-y", "eunomia-mcp@0.3.6"],
+    "environment": { "EUNOMIA_TREASURY": "<C…>" } } } }
+```
+
+**VS Code** (user `mcp.json`) uses `servers` and names the transport:
+
+```json
+{ "servers": { "eunomia": { "type": "stdio", "command": "npx", "args": ["-y", "eunomia-mcp@0.3.6"],
+    "env": { "EUNOMIA_TREASURY": "<C…>" } } } }
+```
+
+Most others (Cursor, Gemini CLI, Windsurf, Kiro, Qwen Code, Cline, LM Studio, Antigravity, …) take the same `mcpServers` JSON shown above for Claude Desktop, in their own config file.
 
 **4. Check it:** `eunomia-mcp status --treasury <C…>` prints what the agent may spend right now — `canSpend: true` with `session.isThisAgent: true` means the handshake worked.
 
