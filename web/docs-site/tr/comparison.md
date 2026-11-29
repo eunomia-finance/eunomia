@@ -120,7 +120,7 @@ Satırların gösterdiği, dar haliyle:
 - **Kurumsal kasa özellikleri.** Smart Treasury'nin çok imzacılı yönetişimi ve sürümlü
   politikaları.
 - **Üretim trafiği.** Nirium Temmuz'dan beri mainnet'te x402 ödemesi yapıyor. Eunomia'nın
-  mainnet betası 24 Ekim 2026'da açıldı; 28 Kasım'a kadar ekip dışından dört builder kasa
+  mainnet betası 24 Ekim 2026'da açıldı; 29 Kasım'a kadar ekip dışından beş builder kasa
   açıp servis ödemesi yaptı
   ([kanıt](https://github.com/eunomia-finance/eunomia/blob/main/docs/EVIDENCE-SOW2.md)).
 - **Standartlarla uyum.** REAPP'in AP2 mandate biçimi.

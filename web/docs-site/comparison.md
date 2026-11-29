@@ -118,7 +118,7 @@ What the rows show, stated narrowly:
   permission a recorded transaction needs; Eunomia ships one budget model.
 - **Organisational treasury features** — Smart Treasury's multi-signer governance and
   versioned policies.
-- **Production traffic** — Nirium has settled x402 on mainnet since July. Eunomia's mainnet beta opened on 24 October 2026; by 28 November four builders outside the team had opened treasuries and paid for services through it ([evidence](https://github.com/eunomia-finance/eunomia/blob/main/docs/EVIDENCE-SOW2.md)).
+- **Production traffic** — Nirium has settled x402 on mainnet since July. Eunomia's mainnet beta opened on 24 October 2026; by 29 November five builders outside the team had opened treasuries and paid for services through it ([evidence](https://github.com/eunomia-finance/eunomia/blob/main/docs/EVIDENCE-SOW2.md)).
 - **Standards alignment** — REAPP's AP2 mandate format.
 - **Transfer privacy** — SPP and Confidential Tokens hide what Eunomia's settlement still
   shows at the token layer.
