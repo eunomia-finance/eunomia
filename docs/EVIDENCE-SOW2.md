@@ -131,7 +131,7 @@ it is not counted as a builder.
 Four builders, three different answers on approval: one wants every payment, two want one
 approval per task, one wants it to depend on the amount and on whether the payee is new. The
 hypothesis that one approval per task is what owners want (H2) has the most votes and is
-still not the only answer.
+still not the only answer. Builder 5 was not interviewed.
 
 Builder 4 was also asked about the refusal he had just watched land on the ledger: "Seeing
 the payment refused raised my trust — the contract did what was promised and blocked it. I
