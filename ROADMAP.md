@@ -64,4 +64,4 @@ Real money, bounded twice: by the owner's rules, and by a deposit cap on every t
 
 ---
 
-**Where we are:** M1, M2 and M2.5 are shipped; M3 is in progress — the app, the relay and `eunomia-mcp` are mainnet-only, and the contracts' mainnet deployment is the next step. Progress is tracked in the commit history, [`CHANGELOG.md`](CHANGELOG.md) and [`DEPLOYMENT.md`](DEPLOYMENT.md).
+**Where we are:** M1, M2 and M2.5 are shipped; M3 is in progress — the contracts, the app, the relay and `eunomia-mcp` run on mainnet as a capped beta, and outside builders have paid real services from their own treasuries. What comes before the cap goes is an external audit. Progress is tracked in the commit history, [`CHANGELOG.md`](CHANGELOG.md) and [`DEPLOYMENT.md`](DEPLOYMENT.md).

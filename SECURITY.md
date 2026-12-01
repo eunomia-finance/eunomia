@@ -190,8 +190,9 @@ beta's deposit caps stay.
   with what is served, and a human-readable summary of what is being signed.
 - **The published package is a supply-chain surface.** A poisoned `eunomia-mcp` release could
   read the agent keys it manages. The damage is bounded by each Leash — cap, deadline, approved
-  payees, instant revoke — but the trust would not be. Publishing requires 2FA; release
-  provenance and pinned versions in the printed MCP config are the next steps.
+  payees, instant revoke — but the trust would not be. Publishing requires 2FA; releases are
+  published from CI with provenance, and since 0.3.1 the printed MCP config pins the exact
+  version and the package ships a shrinkwrap (fifth round, F6).
 - **The ZK layer attests after the fact, and proves the total rather than the breakdown.**
   `pay()` does not require a proof; confidential compliance and the payment flow are not
   wired together (M4). Since H1 the proof is bound to the chain — the batch must equal the
@@ -214,10 +215,10 @@ beta's deposit caps stay.
     which runs into the same missing Poseidon primitive.
   The Groth16 setup is also a single-party dev setup — a multi-party ceremony comes before
   the verifier is deployed on mainnet (M3).
-- **The treasury registry records claims, not facts.** `register` does not check that the
-  registered contract is one the caller administers, and there is no `unregister`. The app
-  now refuses any treasury whose on-chain `admin` is not the connected wallet, so a poisoned
-  entry cannot become your session — but the registry itself remains an unverified index.
+- **The treasury registry is an index, not an authority.** Since 2026-10-24 `register` refuses
+  a treasury whose `admin` is not the caller, and `unregister` removes an entry (third round,
+  H2). The registry can only ask the contract, and a contract can claim any admin, so the app
+  also checks that a listed treasury runs the shipped wasm before it believes what it reports.
 - **The reputation oracle is a stand-in**, not deployed on mainnet; production targets the [trionlabs/stellar-8004](https://github.com/trionlabs/stellar-8004) registries (M4).
 
 ## Reporting a vulnerability
