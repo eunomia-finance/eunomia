@@ -54,8 +54,8 @@ mainnet, in beta**: every treasury carries a deposit cap fixed at creation.
 Stellar smart wallet and transaction fees are sponsored) → set the limits and *Create treasury*
 (one signature; it holds USDC by default) → *Add funds* from your wallet → approve a payee → pay,
 or connect an agent (below). Out-of-policy payments are rejected by the contract, visibly.
-Browser wallets (Freighter, xBull, Albedo, LOBSTR, Rabet, Hana, or WalletConnect on mobile)
-work the same way.
+Browser wallets — Varial (formerly Freighter), xBull, Albedo, LOBSTR, Rabet, Hana, or
+WalletConnect on mobile — work the same way.
 
 **Connect an agent — `eunomia-mcp` (npm):**
 

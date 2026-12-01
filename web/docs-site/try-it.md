@@ -13,6 +13,10 @@ non-custodial, funds stay under your control the whole time.
 
 **App:** [eunomia.finance](https://eunomia.finance)
 
+![Overview: the balance and the rules on Stellar, what the agent may still spend and what a call costs, and the ledger of what the rules decided](https://raw.githubusercontent.com/eunomia-finance/eunomia/main/docs/screenshots/overview.png)
+
+*Where this ends up: a treasury whose agent has been buying services — on mainnet, 1 December 2026.*
+
 ## Two ways in
 
 **With a passkey (fastest).** Face ID, a fingerprint or your device PIN. No wallet to
@@ -33,7 +37,7 @@ fees, and the USDC or XLM you want the treasury to hold.
    confirm once. Two optional chips fold into that same signature: *+ Approve a payee now*
    and *+ Connect an agent now* (step 7).
 
-   ![Setup: what the treasury holds, the two limits, a first payee, one button](https://raw.githubusercontent.com/eunomia-finance/eunomia/main/docs/screenshots/setup.png)
+   ![Setup: what the treasury holds, the two limits, the two optional chips, one button](https://raw.githubusercontent.com/eunomia-finance/eunomia/main/docs/screenshots/setup.png)
 
 3. **Add funds** — on **Overview**, *Add funds* → amount → *Deposit* → confirm. The deposit comes
    from your wallet in the treasury's own token; the form shows how much USDC your wallet
@@ -46,8 +50,6 @@ fees, and the USDC or XLM you want the treasury to hold.
    to an address you never approved: the contract **rejects it** and funds never move. That
    rejection is the product working. 🔴
 
-   ![Overview: the latest decision blocked, the ledger of allowed and blocked payments, the budget meter, the Leash](https://raw.githubusercontent.com/eunomia-finance/eunomia/main/docs/screenshots/overview.png)
-
 7. **Hand it to an agent (no more popups)** — on **Agent**, copy the command the page prints —
    `npx -y eunomia-mcp@0.3.6 init --treasury <your id> --client claude-code` — and run it on the agent's machine. Paste the public key it prints, set a cap
    and a duration, **Connect agent**: your wallet signs a few times in a row (the agent's
@@ -57,7 +59,7 @@ fees, and the USDC or XLM you want the treasury to hold.
    back to it with the contract's own error codes. *Revoke the agent* takes control back
    instantly.
 
-   ![Agent: an active Leash with its cap and countdown, and the command to connect an external agent](https://raw.githubusercontent.com/eunomia-finance/eunomia/main/docs/screenshots/agent-leash.png)
+   ![Agent: a connected agent, what is left of its cap and for how long, and the command for another client or a new release](https://raw.githubusercontent.com/eunomia-finance/eunomia/main/docs/screenshots/agent-leash.png)
 
 8. **Owner controls** — in **Settings**: *Pause spending* (freezes the agent; withdraw still
    works), *Withdraw* funds back out to an address, and *Update limits* live. The owner always

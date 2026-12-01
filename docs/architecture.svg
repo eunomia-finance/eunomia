@@ -1,126 +1,156 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 880" width="1400" height="880" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1244 884" width="1244" height="884" role="img" aria-labelledby="t d">
   <title id="t">Eunomia — architecture</title>
-  <desc id="d">An owner, signing once through the treasury factory, creates a bounded Soroban treasury with its rules, payees and an agent Leash. Turkish lira reaches the treasury as USDC through a SEP-6 anchor and a funding account. The AI agent, connected with eunomia-mcp, signs pay() with its Leash key; the contract pays approved payees and refuses everyone else. A reputation registry can admit payees, and a zero-knowledge verifier attests that a period's payments stayed inside policy.</desc>
+  <desc id="d">An owner, with one signature through the treasury factory, creates a Soroban treasury that carries its rules, its payees and an agent's Leash; the registry lists it under the owner. The AI agent, connected with eunomia-mcp, signs pay() with its own key. The treasury checks every payment against the same gate, in order — spender, pause, payee, per-payment limit, Leash cap, task budget, rolling 24 hours, payee monthly cap, monthly budget, free balance — then either transfers to an approved payee or refuses with an error code. Task money goes to the agent's own account, from which it pays services per call through x402 and MPP; what is left is swept back.</desc>
   <defs>
     <style>
-      .mono { font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; }
+      .serif { font-family: Georgia, "Times New Roman", serif; }
       .sans { font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
-      .ink { fill: #223E05; } .ink2 { fill: #55693F; } .cream { fill: #FCFFD5; } .cream2 { fill: #FCFFD5; fill-opacity: .68; } .red { fill: #A62021; }
-      .h { font-size: 14px; font-weight: 700; letter-spacing: .04em; }
-      .b { font-size: 11.5px; } .s { font-size: 11px; } .eb { font-size: 11px; letter-spacing: .26em; }
-      .panel { fill: #F4FADC; stroke: #223E05; stroke-opacity: .2; }
-      .line { stroke: #223E05; stroke-width: 1.5; fill: none; }
-      .soft { stroke: #55693F; stroke-width: 1.3; fill: none; stroke-dasharray: 4 5; }
-      .no { stroke: #A62021; stroke-width: 1.5; fill: none; stroke-dasharray: 6 5; }
+      .mono { font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; }
+      .ink { fill: #1F3A2E; } .ink2 { fill: #5C6B62; } .ivory { fill: #F4EFE6; } .ivory2 { fill: #F4EFE6; fill-opacity: .7; }
+      .gold { fill: #C9A86A; } .red { fill: #A33A2A; }
+      .h { font-size: 24px; } .b { font-size: 15px; } .s { font-size: 13.5px; }
+      .eb { font-size: 11.5px; letter-spacing: .16em; } .tag { font-size: 11.5px; }
+      .card { fill: #FBF8F1; stroke: #D9D2C4; stroke-width: 1; }
+      .rule { stroke: #F4EFE6; stroke-opacity: .16; stroke-width: 1; }
+      .a { stroke: #1F3A2E; stroke-width: 1.6; fill: none; }
+      .ag { stroke: #B08F52; stroke-width: 1.8; fill: none; }
+      .ar { stroke: #A33A2A; stroke-width: 1.6; fill: none; stroke-dasharray: 5 4; }
     </style>
-    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#223E05"/></marker>
-    <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#55693F"/></marker>
-    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#A62021"/></marker>
+    <marker id="m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#1F3A2E"/></marker>
+    <marker id="mg" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#B08F52"/></marker>
+    <marker id="mr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#A33A2A"/></marker>
   </defs>
 
-  <rect x=".5" y=".5" width="1399" height="879" rx="22" fill="#FCFFD5" stroke="#223E05" stroke-opacity=".2"/>
+  <rect width="1244" height="884" rx="24" fill="#F2EEE7"/>
+  <text x="32" y="50" class="mono eb ink2">EUNOMIA · HOW THE PIECES FIT</text>
+  <text x="1212" y="50" text-anchor="end" class="mono eb ink2">STELLAR MAINNET · BETA</text>
 
-  <!-- header -->
-  <text x="56" y="68" class="sans ink" font-size="30">Eunomia <tspan class="ink2" font-size="24">— architecture</tspan></text>
-  <text x="56" y="98" class="mono ink2 eb">THE SAFETY LAYER FOR AGENT MONEY · STELLAR</text>
-  <text x="1344" y="68" text-anchor="end" class="mono ink2 b">non-custodial · every rule on-chain</text>
+  <!-- owner -->
+  <rect x="32" y="84" width="280" height="252" rx="18" class="card"/>
+  <text x="54" y="124" class="serif h ink">Owner</text>
+  <text x="54" y="147" class="sans s ink2">a wallet, or a passkey wallet</text>
+  <text class="sans b ink">
+    <tspan x="54" y="186">Funds it from their own wallet</tspan>
+    <tspan x="54" y="214">Sets limits, approves payees</tspan>
+    <tspan x="54" y="242">Puts the agent on a Leash:</tspan>
+    <tspan x="54" y="264">a cap and a deadline</tspan>
+    <tspan x="54" y="292">Revokes, pauses, withdraws</tspan>
+    <tspan x="54" y="314">at any time</tspan>
+  </text>
 
-  <!-- fiat rail: bank -> anchor -> funding account -> treasury -->
-  <rect class="panel" x="56" y="136" width="250" height="76" rx="14"/>
-  <text x="80" y="168" class="mono ink h">BANK ACCOUNT</text>
-  <text x="80" y="192" class="mono ink2 b">TRY · an ordinary transfer</text>
+  <!-- factory -->
+  <rect x="32" y="399" width="280" height="170" rx="18" class="card"/>
+  <text x="54" y="439" class="serif h ink">Treasury factory</text>
+  <text class="sans b ink">
+    <tspan x="54" y="473">One owner signature:</tspan>
+    <tspan x="54" y="497">deploy · rules · payees · Leash</tspan>
+    <tspan x="54" y="519">funding · registry, or nothing</tspan>
+  </text>
+  <text x="54" y="548" class="sans s ink2">No admin. No hold afterwards.</text>
 
-  <rect class="panel" x="376" y="136" width="290" height="76" rx="14"/>
-  <text x="400" y="168" class="mono ink h">SEP-6 ANCHOR</text>
-  <text x="400" y="192" class="mono ink2 b">SEP-1 · 10 · 38 · 6 · rate locked</text>
+  <!-- registry -->
+  <rect x="32" y="632" width="280" height="120" rx="18" class="card"/>
+  <text x="54" y="672" class="serif h ink">Treasury registry</text>
+  <text class="sans b ink">
+    <tspan x="54" y="704">owner → treasury, so it opens</tspan>
+    <tspan x="54" y="726">on any device</tspan>
+  </text>
 
-  <rect class="panel" x="736" y="136" width="290" height="76" rx="14"/>
-  <text x="760" y="168" class="mono ink h">FUNDING ACCOUNT</text>
-  <text x="760" y="192" class="mono ink2 b">device-held G… key · a corridor</text>
-
-  <path class="line" marker-end="url(#a)" d="M306 174H374"/>
-  <text x="340" y="162" text-anchor="middle" class="mono ink2 s">TRY</text>
-  <path class="line" marker-end="url(#a)" d="M666 174H734"/>
-  <text x="700" y="162" text-anchor="middle" class="mono ink2 s">USDC</text>
-  <path class="line" marker-end="url(#a)" d="M881 212V294"/>
-  <text x="897" y="250" class="mono ink2 s">forwards the USDC ·</text>
-  <text x="897" y="266" class="mono ink2 s">no wallet prompt</text>
-
-  <!-- owner -> factory -> treasury -->
-  <rect class="panel" x="56" y="296" width="290" height="110" rx="14"/>
-  <text x="80" y="330" class="mono ink h">OWNER</text>
-  <text x="80" y="356" class="mono ink b">passkey or wallet · root of trust</text>
-  <text x="80" y="380" class="mono ink2 b">pause · withdraw · revoke, any time</text>
-
-  <path class="line" marker-end="url(#a)" d="M346 351H498"/>
-  <rect x="357" y="329" width="130" height="44" rx="22" fill="#FCFFD5" stroke="#223E05" stroke-width="1.5"/>
-  <text x="422" y="347" text-anchor="middle" class="mono ink s" font-weight="700" letter-spacing=".08em">FACTORY</text>
-  <text x="422" y="363" text-anchor="middle" class="mono ink2 s">one signature</text>
-  <text x="422" y="316" text-anchor="middle" class="mono ink2 s">rules · payees · Leash</text>
-
-  <!-- the one dark panel: the treasury -->
-  <rect x="500" y="296" width="420" height="276" rx="16" fill="#223E05"/>
-  <text x="532" y="334" class="mono cream" font-size="15" font-weight="700" letter-spacing=".04em">BOUNDED TREASURY</text>
-  <text x="532" y="358" class="mono cream2 b">Soroban contract · funds live here · USDC or XLM</text>
-  <path d="M532 376H888" stroke="#FCFFD5" stroke-opacity=".2"/>
-  <g class="mono cream" font-size="13">
-    <rect x="532" y="396" width="7" height="7" rx="1.5" fill="#A2CB28"/><text x="550" y="404">payee ∈ whitelist  or  reputation ≥ θ</text>
-    <rect x="532" y="424" width="7" height="7" rx="1.5" fill="#A2CB28"/><text x="550" y="432">per-payment cap · rolling 24h cap</text>
-    <rect x="532" y="452" width="7" height="7" rx="1.5" fill="#A2CB28"/><text x="550" y="460">Leash spent ≤ session cap · not expired</text>
-    <rect x="532" y="480" width="7" height="7" rx="1.5" fill="#A2CB28"/><text x="550" y="488">paused? owner-only lifecycle</text>
+  <!-- treasury -->
+  <rect x="372" y="84" width="480" height="668" rx="22" fill="#1F3A2E"/>
+  <text x="402" y="132" class="serif ivory" font-size="30">Treasury</text>
+  <text x="402" y="158" class="sans s ivory2">one per owner · a contract only the owner administers</text>
+  <text x="402" y="202" class="mono eb gold">EVERY pay() PASSES THIS GATE, IN ORDER</text>
+  <g class="sans b ivory">
+    <text x="402" y="240">The spender's key — the Leash's, while one runs</text>
+    <text x="402" y="277">Not paused</text>
+    <text x="402" y="314">Payee is one the owner approved</text>
+    <text x="402" y="351">Amount within the per-payment limit</text>
+    <text x="402" y="388">Leash: spent so far, plus this, within its cap</text>
+    <text x="402" y="425">Task budget: payee is one the budget names</text>
+    <text x="402" y="462">Last 24 hours, plus this, within the daily limit</text>
+    <text x="402" y="499">Payee's monthly cap</text>
+    <text x="402" y="536">Monthly budget</text>
+    <text x="402" y="573">Amount within the free balance</text>
   </g>
-  <text x="532" y="540" class="mono cream" font-size="13" font-weight="700">the contract decides — not the model</text>
+  <g class="mono s gold" text-anchor="end">
+    <text x="822" y="240">auth</text>
+    <text x="822" y="277">#9</text>
+    <text x="822" y="314">#2</text>
+    <text x="822" y="351">#3</text>
+    <text x="822" y="388">#10</text>
+    <text x="822" y="425">#17</text>
+    <text x="822" y="462">#4</text>
+    <text x="822" y="499">#14</text>
+    <text x="822" y="536">#15</text>
+    <text x="822" y="573">#6</text>
+  </g>
+  <path class="rule" d="M402 253H822M402 290H822M402 327H822M402 364H822M402 401H822M402 438H822M402 475H822M402 512H822M402 549H822M402 590H822"/>
+  <text x="402" y="624" class="mono s ivory">passes → accounting → transfer → event</text>
+  <text x="402" y="650" class="mono s ivory2">fails  → reverts with the code; nothing moves</text>
+  <text class="sans s ivory2">
+    <tspan x="402" y="696">Holds USDC or XLM · deposit cap fixed at creation</tspan>
+    <tspan x="402" y="718">No key of ours has a role · no upgrade entry point</tspan>
+  </text>
 
-  <!-- owner -> leash -> agent -->
-  <path class="line" marker-end="url(#a)" d="M201 406V604"/>
-  <rect x="96" y="482" width="210" height="46" rx="12" fill="#FCFFD5" stroke="#223E05" stroke-width="1.5"/>
-  <rect x="112" y="492" width="7" height="7" rx="1.5" fill="#A2CB28"/>
-  <text x="127" y="500" class="mono ink s" font-weight="700" letter-spacing=".08em">LEASH</text>
-  <text x="112" y="518" class="mono ink2 s">session key · deadline · cap</text>
+  <!-- agent -->
+  <rect x="912" y="84" width="300" height="228" rx="18" class="card"/>
+  <text x="934" y="124" class="serif h ink">AI agent</text>
+  <text x="934" y="147" class="sans s ink2">any MCP client + eunomia-mcp</text>
+  <text class="sans b ink">
+    <tspan x="934" y="186">Its key is made on its machine</tspan>
+    <tspan x="934" y="208">and never leaves it</tspan>
+    <tspan x="934" y="238">Checks its budget, pays,</tspan>
+    <tspan x="934" y="260">buys services, asks the owner</tspan>
+    <tspan x="934" y="282">for a budget or an exception</tspan>
+  </text>
 
-  <rect class="panel" x="56" y="606" width="290" height="110" rx="14"/>
-  <text x="80" y="640" class="mono ink h">AI AGENT</text>
-  <text x="80" y="666" class="mono ink b">any MCP client · eunomia-mcp</text>
-  <text x="80" y="690" class="mono ink2 b">asks to pay — never holds funds</text>
+  <!-- payees -->
+  <rect x="912" y="352" width="300" height="156" rx="18" fill="#FBF8F1" stroke="#C9A86A" stroke-width="1.6"/>
+  <text x="934" y="392" class="serif h ink">Approved payees</text>
+  <text class="sans b ink">
+    <tspan x="934" y="426">Addresses the owner listed,</tspan>
+    <tspan x="934" y="448">one by one — each with an</tspan>
+    <tspan x="934" y="470">optional monthly cap</tspan>
+  </text>
 
-  <path class="line" marker-end="url(#a)" d="M346 640 498 534"/>
-  <text x="362" y="668" class="mono ink s">pay(task, to, amount) · signed with the Leash</text>
-  <text x="362" y="686" class="mono ink2 s">x402: a 402 quote settles the same way</text>
+  <!-- services -->
+  <rect x="912" y="548" width="300" height="204" rx="18" class="card"/>
+  <text x="934" y="588" class="serif h ink">Paid services</text>
+  <text x="934" y="611" class="sans s ink2">x402 · MPP · ROZO MPP Router</text>
+  <text class="sans b ink">
+    <tspan x="934" y="648">Task money goes to the agent's</tspan>
+    <tspan x="934" y="670">own account, itself an approved</tspan>
+    <tspan x="934" y="692">payee. It pays per call;</tspan>
+    <tspan x="934" y="714">the rest is swept back</tspan>
+  </text>
 
-  <!-- right column -->
-  <rect class="panel" x="1074" y="296" width="270" height="96" rx="14"/>
-  <text x="1098" y="330" class="mono ink h">PAYEE</text>
-  <text x="1098" y="354" class="mono ink b">whitelisted / earned trust</text>
-  <text x="1098" y="374" class="mono ink2 b">paid in the treasury's token</text>
-  <path class="line" marker-end="url(#a)" d="M920 344H1072"/>
-  <rect x="958" y="322" width="7" height="7" rx="1.5" fill="#A2CB28"/>
-  <text x="972" y="330" class="mono ink s">in policy</text>
+  <!-- arrows: owner side -->
+  <path class="a" d="M312 190H366" marker-end="url(#m)"/>
+  <text x="339" y="180" text-anchor="middle" class="mono tag ink2">signs</text>
+  <path class="a" d="M172 336V393" marker-end="url(#m)"/>
+  <text x="184" y="370" class="mono tag ink2">one signature</text>
+  <path class="a" d="M312 484H366" marker-end="url(#m)"/>
+  <text x="339" y="474" text-anchor="middle" class="mono tag ink2">deploys</text>
+  <path class="a" d="M172 569V626" marker-end="url(#m)"/>
+  <text x="184" y="603" class="mono tag ink2">registers</text>
 
-  <rect x="1074" y="426" width="270" height="96" rx="14" fill="#FCFFD5" stroke="#A62021" stroke-width="1.3" stroke-dasharray="6 5"/>
-  <text x="1098" y="460" class="mono red h">UNKNOWN WALLET</text>
-  <text x="1098" y="484" class="mono ink b">prompt-injected drain attempt</text>
-  <text x="1098" y="504" class="mono red b">PayeeNotWhitelisted · 0 moved</text>
-  <path class="no" marker-end="url(#ar)" d="M920 474H1072"/>
-  <text x="958" y="460" class="mono red s">✕ refused</text>
+  <!-- arrows: agent side -->
+  <path class="a" d="M912 160H858" marker-end="url(#m)"/>
+  <text x="885" y="150" text-anchor="middle" class="mono tag ink2">pay()</text>
+  <path class="ar" d="M852 250H906" marker-end="url(#mr)"/>
+  <text x="879" y="240" text-anchor="middle" class="mono tag red">refused</text>
+  <path class="ag" d="M852 430H906" marker-end="url(#mg)"/>
+  <text x="879" y="420" text-anchor="middle" class="mono tag ink2">paid</text>
+  <path class="ag" d="M852 630H906" marker-end="url(#mg)"/>
+  <text x="879" y="620" text-anchor="middle" class="mono tag ink2">float</text>
+  <path class="a" d="M912 700H858" marker-end="url(#m)"/>
+  <text x="885" y="690" text-anchor="middle" class="mono tag ink2">unspent</text>
 
-  <rect class="panel" x="1074" y="586" width="270" height="96" rx="14"/>
-  <text x="1098" y="620" class="mono ink h">ERC-8004 REGISTRY</text>
-  <text x="1098" y="644" class="mono ink b">agent identity · reputation</text>
-  <text x="1098" y="664" class="mono ink2 b">an open standard, on Stellar</text>
-  <path class="soft" marker-end="url(#a2)" d="M1072 630 922 548"/>
-  <text x="950" y="618" class="mono ink2 s">feeds the</text>
-  <text x="950" y="634" class="mono ink2 s">reputation gate</text>
-
-  <!-- zk verifier -->
-  <path class="soft" marker-end="url(#a2)" d="M710 572V704"/>
-  <text x="726" y="642" class="mono ink2 s">zero-knowledge proof</text>
-  <rect class="panel" x="500" y="706" width="420" height="116" rx="14"/>
-  <text x="532" y="740" class="mono ink h">ZK VERIFIER <tspan class="ink2" font-weight="400" font-size="11.5" letter-spacing="0">· Groth16 / BN254 · on-chain</tspan></text>
-  <text x="532" y="766" class="mono ink b">proves a period's payments stayed inside policy —</text>
-  <text x="532" y="784" class="mono ink b">amounts and payees stay sealed</text>
-  <text x="532" y="806" class="mono ink2 b">→ emits a Sealed Receipt (attested)</text>
-
-  <!-- footer -->
-  <text x="56" y="850" class="mono ink2 s">A leash, not a wallet.</text>
-  <text x="1344" y="850" text-anchor="end" class="mono ink2 s">github.com/eunomia-finance/eunomia</text>
+  <!-- around it -->
+  <path d="M32 786H1212" stroke="#D9D2C4" stroke-width="1"/>
+  <text x="32" y="818" class="mono eb ink2">AROUND IT</text>
+  <text x="196" y="818" class="sans s ink">Relay: pays passkey wallets' fees, capped, cannot move funds  ·  Indexer: treasury events → public numbers  ·  App: a window, not a gate</text>
+  <text x="32" y="848" class="mono eb ink2">NOT IN THE BETA</text>
+  <text x="196" y="848" class="sans s ink2">Reputation-admitted payees (ERC-8004)  ·  ZK compliance verifier — both built, neither deployed on mainnet</text>
 </svg>

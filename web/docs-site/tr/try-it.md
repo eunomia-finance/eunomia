@@ -13,6 +13,10 @@ imzalarsın. Non-custodial: para baştan sona senin kontrolünde kalır.
 
 **Uygulama:** [eunomia.finance](https://eunomia.finance)
 
+![Genel bakış: kasadaki para ve Stellar'daki kurallar, ajanın daha ne kadar harcayabileceği ve bir çağrının fiyatı, kuralların verdiği kararların defteri](https://raw.githubusercontent.com/eunomia-finance/eunomia/main/docs/screenshots/overview-tr.png)
+
+*Varacağın yer: ajanı servis satın almış bir kasa — mainnet, 1 Aralık 2026.*
+
 ## İki giriş yolu
 
 **Passkey ile (en hızlısı).** Face ID, parmak izi ya da cihaz PIN'i. Cüzdan kurmak da
@@ -33,7 +37,7 @@ ya da Hana; telefonda WalletConnect destekleyen herhangi bir Stellar cüzdanı. 
    onayla. İki isteğe bağlı seçenek aynı imzaya katılır: *+ Şimdi bir alıcı onayla* ve
    *+ Şimdi bir ajan bağla* (7. adım).
 
-   ![Kurulum: kasanın tuttuğu para birimi, iki sınır, ilk alıcı, tek düğme](https://raw.githubusercontent.com/eunomia-finance/eunomia/main/docs/screenshots/setup.png)
+   ![Kurulum: kasanın tuttuğu para birimi, iki sınır, isteğe bağlı iki seçenek, tek düğme](https://raw.githubusercontent.com/eunomia-finance/eunomia/main/docs/screenshots/setup-tr.png)
 
 3. **Para yatır.** **Genel bakış**'ta *Para yatır* → tutar → *Yatır* → onayla. Para, kasanın
    kendi token'ıyla cüzdanından gelir. Form, imzalamadan önce cüzdanında ne kadar USDC
@@ -47,8 +51,6 @@ ya da Hana; telefonda WalletConnect destekleyen herhangi bir Stellar cüzdanı. 
    onaylamadığın bir adrese ödeme yap: kontrat bunu **reddeder**, para yerinden oynamaz. O ret,
    ürünün çalıştığı an. 🔴
 
-   ![Genel bakış: son karar reddedilmiş, izin verilen ve reddedilen ödemelerin defteri, bütçe sayacı, Leash](https://raw.githubusercontent.com/eunomia-finance/eunomia/main/docs/screenshots/overview.png)
-
 7. **Ajana devret (artık açılır pencere yok).** **Ajan** sayfasının yazdığı komutu kopyala:
    `npx -y eunomia-mcp@0.3.6 init --treasury <kasa kimliğin> --client claude-code`
    ve ajanın çalıştığı makinede çalıştır. Yazdırdığı açık anahtarı yapıştır, bir üst sınır
@@ -58,7 +60,7 @@ ya da Hana; telefonda WalletConnect destekleyen herhangi bir Stellar cüzdanı. 
    `find_services`, `call_service` ve diğer araçlar olur. Retler ona kontratın kendi hata
    kodlarıyla döner. *Ajanın yetkisini iptal et* kontrolü anında geri alır.
 
-   ![Ajan: üst sınırı ve geri sayımıyla aktif bir Leash, dış ajanı bağlama komutu](https://raw.githubusercontent.com/eunomia-finance/eunomia/main/docs/screenshots/agent-leash.png)
+   ![Ajan: bağlı bir ajan, üst sınırından ne kaldığı ve yetkisinin ne kadar süreceği, başka bir program ya da yeni sürüm için komut](https://raw.githubusercontent.com/eunomia-finance/eunomia/main/docs/screenshots/agent-leash-tr.png)
 
 8. **Sahip kontrolleri.** **Ayarlar**'da: *Harcamayı durdur* (ajanı dondurur, para çekme yine
    çalışır), *Çek* ile parayı bir adrese geri çek, *Sınırları güncelle* ile sınırları canlı

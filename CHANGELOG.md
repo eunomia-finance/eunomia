@@ -7,6 +7,19 @@ deployed addresses and on-chain proofs in [`DEPLOYMENT.md`](DEPLOYMENT.md).
 
 ## [Unreleased]
 
+- **Changed (the README shows the product as it is)** — its first picture was still the
+  cream-and-lime dashboard with a testnet banner. It is the app's Overview on a mainnet
+  treasury now, in the light and the dark palette (GitHub serves the one the reader's theme
+  asks for), and the page under it follows the landing: what an agent can buy, the rules with
+  the contract's own codes, what happened on mainnet with its transactions, the payment gate
+  in the order v4 checks it (task budget, payee cap and monthly budget were missing), all
+  twelve agent tools instead of six, and a plain list of what is not live. The architecture
+  drawing is redrawn in the product's palette — the old one still routed lira through an
+  anchor. The three screenshots of the try-it guides are retaken, with Turkish ones for the
+  Turkish pages; `docs/TRY-IT-TR.md` had kept the English button names and now matches the
+  Turkish docs page. In the app's header, the treasury's id no longer breaks onto two lines
+  under the longer Turkish tab names on a desktop-wide window.
+
 - **Changed (docs in the product's palette; what tonight's sessions exposed, fixed)** — the
   docs site still wore the first identity (cream, lime, red links). It is ivory paper with
   forest ink now: a link is ink with a gold line under it, the page you are on carries the
