@@ -102,7 +102,9 @@ export default function Overview({ onGo }: { onGo: (v: View) => void }) {
 
   // Durable truths from the activity log — chain events older than the RPC's retention
   // window can't be re-scanned, but the Supabase log remembers them.
-  const paidSeen = rows.some((e) => e.kind === "paid");
+  // A service the agent paid from its task money counts too: it is the very thing the fourth
+  // step asks for, and it sits on the agent's account, not in the treasury's events.
+  const paidSeen = rows.some((e) => e.kind === "paid" || e.kind === "spent");
 
   // Anomaly runs on the MERGED, deduped ledger (chain scan + durable activity log) so a
   // Realtime row arriving before the RPC re-scan can't make the notice flicker on and off.

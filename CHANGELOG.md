@@ -7,6 +7,23 @@ deployed addresses and on-chain proofs in [`DEPLOYMENT.md`](DEPLOYMENT.md).
 
 ## [Unreleased]
 
+- **Fixed (a treasury opened on a second device; the feed's units; the top bar)** — four
+  things found while retaking the screenshots. **A treasury on a fresh device** showed "places
+  it may pay: 0" and "4 · now: ask it for something" although it had three approved payees and
+  an agent that had been buying for days: both are derived from events the RPC forgets after
+  its retention window, and the only other copy was in the browser that had read them. The
+  app now also reads the treasury's payments and payee changes from the chain indexer
+  (`chain_events`, readable through migration `0008`), merged into the same ledger by event
+  id; and a service the agent paid from its task money counts as a payment for that fourth
+  step. **The Activity page** wrote a deposit into a USDC treasury as "3 XLM": the platform
+  feed spans everyone's treasuries and the log spells every amount in XLM. Each row's unit is
+  now read from its own treasury, once, and kept; until it is known the amount stands bare.
+  **The feedback pill** covered the Settings tab wherever the pages are a bar along the bottom
+  (up to 1180px); it is the small round mark there now, as on a phone. **The top bar** no
+  longer lets its right-hand group shrink under what it holds: with the wider Turkish tabs
+  the treasury id used to wrap, and around 1200px the tabs ran over the language switch.
+  The README's team section says who does what today.
+
 - **Changed (the README shows the product as it is)** — its first picture was still the
   cream-and-lime dashboard with a testnet banner. It is the app's Overview on a mainnet
   treasury now, in the light and the dark palette (GitHub serves the one the reader's theme

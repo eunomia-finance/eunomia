@@ -42,3 +42,11 @@ export function inToken<T extends { label: string }>(e: T, code: "XLM" | "USDC")
   if (code === "XLM") return e;
   return { ...e, label: e.label.replace(/(\d) XLM\b/g, `$1 ${code}`) };
 }
+
+/** The same, on a page that lists many treasuries and learns each one's token as it goes.
+ *  While a treasury's token is not known yet the amount stands without a unit: a bare number
+ *  is incomplete, "3 XLM" for a deposit of 3 USDC is wrong. */
+export function inKnownToken<T extends { label: string }>(e: T, code: "XLM" | "USDC" | undefined): T {
+  if (code) return inToken(e, code);
+  return { ...e, label: e.label.replace(/(\d) XLM\b/g, "$1") };
+}

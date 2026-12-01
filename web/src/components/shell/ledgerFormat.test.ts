@@ -1,5 +1,22 @@
 import { describe, it, expect } from "vitest";
-import { inToken } from "./ledgerFormat";
+import { inKnownToken, inToken } from "./ledgerFormat";
+
+describe("inKnownToken", () => {
+  it("writes the unit of the treasury the row belongs to", () => {
+    expect(inKnownToken({ label: "GDOC…DTNC funded a treasury · 3 XLM" }, "USDC").label).toBe(
+      "GDOC…DTNC funded a treasury · 3 USDC",
+    );
+    expect(inKnownToken({ label: "GCUQ…SAPL funded a treasury · 3 XLM" }, "XLM").label).toBe(
+      "GCUQ…SAPL funded a treasury · 3 XLM",
+    );
+  });
+
+  it("leaves the amount bare until the treasury's token is known, rather than guess XLM", () => {
+    expect(inKnownToken({ label: "GDOC…DTNC funded a treasury · 3 XLM" }, undefined).label).toBe(
+      "GDOC…DTNC funded a treasury · 3",
+    );
+  });
+});
 
 describe("inToken", () => {
   it("leaves an XLM treasury's rows exactly as written", () => {

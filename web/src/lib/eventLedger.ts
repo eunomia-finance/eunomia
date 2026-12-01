@@ -65,6 +65,25 @@ export function recordEvents(
   return merged;
 }
 
+/** Merge events read from somewhere poorer than the RPC — the indexer's rows, which carry no
+ *  task id — into the stored ledger and persist. Where the ledger already has an event, its
+ *  own copy stays: an older source fills gaps, it does not overwrite what a scan read. */
+export function backfillEvents(
+  contractId: string,
+  older: FeedEvent[],
+  store: KVStore | null = defaultStore(),
+): FeedEvent[] {
+  const merged = mergeLedger(older, loadLedger(contractId, store));
+  if (store) {
+    try {
+      store.setItem(keyFor(contractId), JSON.stringify(merged));
+    } catch {
+      // quota exceeded — the panel still shows this session's merged view
+    }
+  }
+  return merged;
+}
+
 /**
  * Constants for the anomaly detection helper.
  * We use an event-count window (last N attempts) instead of a time window (e.g. 24h)

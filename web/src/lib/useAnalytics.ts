@@ -14,7 +14,8 @@ import {
   type Scorecard,
   type SpendPoint,
 } from "./analytics";
-import { loadLedger, recordEvents } from "./eventLedger";
+import { backfillEvents, loadLedger, recordEvents } from "./eventLedger";
+import { fetchChainHistory } from "./chainHistory";
 
 export interface AnalyticsData {
   events: FeedEvent[];
@@ -44,6 +45,20 @@ export function useAnalyticsScore(contractId: string, refreshKey = 0): Analytics
   // Last read's paging cursor + events, so a refresh continues from where the previous
   // read stopped (typically one RPC round-trip) instead of re-scanning all history.
   const cacheRef = useRef<{ contractId: string; cursor: string; events: FeedEvent[] } | null>(null);
+
+  // What the RPC has already forgotten, from the indexer — once per treasury. Without it a
+  // second device starts from an empty ledger and under-reports the payees and the payments.
+  // It merges into the same ledger the scan below writes to, by event id, so the order the
+  // two arrive in does not matter.
+  useEffect(() => {
+    let alive = true;
+    fetchChainHistory(contractId).then((history) => {
+      if (alive && history.length) setEvents(backfillEvents(contractId, history));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [contractId]);
 
   // Re-fetch on contract change, after a parent action (refreshKey), or manual refresh.
   // RPC indexes a new payment a few seconds after it lands, so the manual refresh covers

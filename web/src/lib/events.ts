@@ -30,13 +30,20 @@ export const bytesToInt = (b: unknown): string => {
   return String(b ?? "");
 };
 
+/** The sentence for a `paid` event. The task id is optional: the indexer's rows do not carry
+ *  one, and a payment read back from there should not say "task undefined". */
+export function paidLabel(to: unknown, rawAmount: unknown, task?: unknown): string {
+  const base = `Agent paid ${xlm(rawAmount)} XLM to ${short(to)}`;
+  return task == null ? base : `${base} · task ${task}`;
+}
+
 /** Pure formatter: decoded topic symbols + data -> a human label. Testable in isolation. */
 export function formatEvent(topics: unknown[], data: unknown): { kind: string; label: string } {
   const kind = String(topics[0] ?? "event");
   const d = data as unknown[];
   switch (kind) {
     case "paid":
-      return { kind, label: `Agent paid ${xlm(d?.[1])} XLM to ${short(d?.[0])} · task ${topics[1]}` };
+      return { kind, label: paidLabel(d?.[0], d?.[1], topics[1]) };
     case "attested":
       return { kind, label: tx(`ZK compliance attested · period ${bytesToInt(d?.[1])}`, `ZK uyumluluk kanıtlandı · dönem ${bytesToInt(d?.[1])}`) };
     case "escrowed":

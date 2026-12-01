@@ -11,7 +11,8 @@ import { filterFeed, type FeedFilter } from "../lib/feedFilter";
 import { getTreasuryId } from "../lib/treasuryStore";
 import { useWalletAddress } from "../lib/useWalletAddress";
 import { tx, useLang } from "../lib/i18n";
-import { whenOf } from "./shell/ledgerFormat";
+import { inKnownToken, whenOf } from "./shell/ledgerFormat";
+import { useTreasuryTokens } from "../lib/treasuryToken";
 
 const POLL_MS = 6000; // ~1 ledger
 const MAX_ITEMS = 120;
@@ -123,6 +124,14 @@ export default function ActivityFeed({ filter, extra = NO_EXTRA }: { filter?: Fe
     return { list: list.slice(0, visible), total: list.length, any: all.length > 0 };
   }, [events, extra, filter, visible]);
 
+  // The feed spans everyone's treasuries and the log spells every amount "N XLM". Each row's
+  // unit comes from the treasury it belongs to — asked once per treasury, for the rows shown.
+  const shownTreasuries = useMemo(
+    () => [...new Set(shown.list.map((e) => e.treasuryId).filter((id): id is string => !!id))].sort(),
+    [shown.list],
+  );
+  const tokens = useTreasuryTokens(shownTreasuries);
+
   return (
     <section className="panel ledger">
       <div className="ledger__head">
@@ -157,6 +166,7 @@ export default function ActivityFeed({ filter, extra = NO_EXTRA }: { filter?: Fe
         shown.list.map((e) => {
           const k = kindOf(e.kind);
           const decision = e.kind === "paid" || e.kind === "spent" || e.kind === "blocked";
+          const label = e.treasuryId ? inKnownToken(e, tokens[e.treasuryId]).label : e.label;
           return (
             <div key={e.id} className={`ledger__row ledger__row--feed${decision ? "" : " ledger__row--quiet"}`}>
               <span className="ledger__when">{whenOf(e.at)}</span>
@@ -165,7 +175,7 @@ export default function ActivityFeed({ filter, extra = NO_EXTRA }: { filter?: Fe
                 {k.text}
               </span>
               <span className="ledger__when sm-hide" title={e.treasuryId ?? undefined}>{e.treasuryId ? shortAddr(e.treasuryId) : "—"}</span>
-              <span className={`ledger__what${decision ? "" : " is-muted"}`} title={e.label}>{e.label}</span>
+              <span className={`ledger__what${decision ? "" : " is-muted"}`} title={label}>{label}</span>
               {e.txHash ? (
                 <a className="ledger__tx sm-hide" href={`${EXPLORER}/tx/${e.txHash}`} target="_blank" rel="noreferrer">
                   {shortAddr(e.txHash)} ↗

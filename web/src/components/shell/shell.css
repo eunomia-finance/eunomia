@@ -159,10 +159,11 @@
   transition:background .18s ease;
 }
 .tswitch__chip:hover{ background:var(--raise); }
-/* The Turkish tab names are longer, and on a desktop-wide header the id broke onto two lines
-   ("CBZH… / YQWR"). From this width up the row has room for it on one line in both languages;
-   below it the chip may still wrap, which is what keeps it clear of the tabs. */
-@media(min-width:1321px){ .tswitch__chip{ white-space:nowrap; } }
+/* Wherever the five pages sit in the top bar, the id stays on one line. It used to break in
+   two ("CBZH… / YQWR") under the longer Turkish tab names; the bar's columns now make room for
+   it instead (see .shell__top). Below that width the bar has no tabs and a phone's chip may
+   still wrap. */
+@media(min-width:1181px){ .tswitch__chip{ white-space:nowrap; } }
 .tswitch__caret{ font-size:10px; color:var(--ink-2); }
 .tswitch__menu{
   position:absolute; left:0; top:calc(100% + 8px); min-width:280px; padding:6px;
@@ -470,10 +471,14 @@
   .shell__tab.is-active{ color:var(--ink); }
   .tswitch__chip{ padding:6px 9px; font-size:11.5px; }
   .tswitch__menu{ min-width:240px; }
-  /* The feedback FAB is a marketing-page affordance. Inside the app on a phone it is a
-     full-width-ish pill floating over the content you are trying to read — it sat on top of
-     the treasury card. Here it becomes a small round mark above the tab bar: still reachable,
-     no longer competing with the page. */
+}
+
+/* The feedback FAB is a marketing-page affordance. Wherever the pages are a bar along the
+   bottom, the full pill sits on top of it — on a phone it covered the treasury card, on a
+   tablet-wide window the Settings tab. There it becomes a small round mark above the bar:
+   still reachable, no longer in the way. The width is the tab bar's own (see the top bar
+   section below), not the phone layout's. */
+@media(max-width:1180px){
   body:has(.shell) .feedback-fab{
     bottom:calc(78px + env(safe-area-inset-bottom)) !important;
     right:14px;
@@ -491,8 +496,13 @@
 /* ---- top bar, 2026-11-28 --------------------------------------------------------
    Brand on the left, the five pages as one pill in the middle, language + treasury + wallet
    on the right. The active page is the ivory cell of the pill. */
+/* The side columns are equal while there is room, which centres the pill on the page — but
+   neither may shrink under what it holds. They used to (minmax(0,1fr)): in Turkish, where the
+   tabs are wider, the right-hand group was squeezed until the treasury id wrapped, and at
+   1200px the tabs ran over the language switch. Now the tighter side keeps its width and the
+   pill gives up being exactly centred instead. */
 .shell__top{
-  display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:16px;
+  display:grid; grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr); align-items:center; gap:16px;
   padding:18px 32px; border-bottom:none; background:var(--bg);
 }
 .shell__brand{ margin:0; justify-self:start; color:var(--ink); gap:11px; }
