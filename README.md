@@ -244,8 +244,8 @@ The security model, every review finding and its status, the known limitations, 
 
 ## Team
 
-- **Bekir Erdem** — contract & engine (the Soroban treasury and core).
-- **Seyit Ali Değirmen** — money system & the screen (muxed funding rail + UX).
+- **Bekir Erdem** — the contracts, the agent package, the app and its design.
+- **Seyit Ali Değirmen** — community and users: social media, finding builders, running the user tests. Built the muxed-account funding rail of the first version.
 
 Supported by Stellar Community Fund Instawards, through the Stellar Türkiye chapter.
 
