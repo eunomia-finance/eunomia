@@ -3,7 +3,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { fileCache, type KnownPayeeCache } from "./cache.js";
 import { resolveCredential, type Credential } from "./credential.js";
 import { homeDir, resolveNetwork, type NetworkConfig } from "./network.js";
-import { fileExceptionStore, filePurchaseLog, type ExceptionStore, type PurchaseLog } from "./store.js";
+import { fileExceptionStore, fileHoldStore, filePurchaseLog, type ExceptionStore, type HoldStore, type PurchaseLog } from "./store.js";
 import { registerSpendTools } from "./spendTools.js";
 import { registerTools } from "./tools.js";
 import { toStroops } from "./format.js";
@@ -22,6 +22,8 @@ export interface ServerContext {
   exceptions: ExceptionStore;
   /** what call_service bought (absent in tests that do not buy) */
   purchases?: PurchaseLog;
+  /** payments a v5 treasury is holding for its owner (bookmarks; the chain is the truth) */
+  holds?: HoldStore;
   /** where the owner approves things — budget requests link here */
   appUrl?: string;
   /** unix seconds; injectable for tests */
@@ -83,6 +85,7 @@ export function contextFromEnv(env: NodeJS.ProcessEnv): ServerContext {
     cache: fileCache(join(home, net.name)),
     exceptions: fileExceptionStore(join(home, net.name)),
     purchases: filePurchaseLog(join(home, net.name)),
+    holds: fileHoldStore(join(home, net.name)),
     appUrl: env.EUNOMIA_APP_URL?.trim() || "https://eunomia.finance",
     ...(maxCallPrice !== undefined ? { maxCallPrice } : {}),
     ...(serviceHosts !== undefined ? { serviceHosts } : {}),

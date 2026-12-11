@@ -7,6 +7,27 @@ deployed addresses and on-chain proofs in [`DEPLOYMENT.md`](DEPLOYMENT.md).
 
 ## [Unreleased]
 
+- **Added (`eunomia-mcp` speaks to a v5 treasury; not released)** — the package asks a
+  treasury which version it is and reads either in one shape: on v5 the agent's own budget
+  stands where v4's one Leash did, and `pay` names the agent. `pay` has a fourth answer
+  beside paid, refused and failed: **held** — the treasury recorded the payment and is
+  waiting for its owner. It is not a refusal and not a payment, so the agent is told not to
+  send it again and to follow it with the new `check_hold`, which says whether it is still
+  waiting, was released (with the transaction), was declined, or has run out its seven days,
+  and can withdraw the agent's own request. Once a hold is answered the contract's storage
+  no longer has it, so the answer is read from the `approved` / `declined` events for that
+  id. `check_budget` says when the owner wants to be asked and whether a given amount would
+  wait; an address the owner has not approved is no longer reported as a refusal on a
+  treasury that asks about new payees. Codes 18–23 have names and plain words.
+  `packages/treasury-v5-client` holds the generated binding (CI keeps the package's copy
+  identical). **Rehearsed on the test network, through the package's own code**
+  (`npm run rehearse:v5`): a v5 treasury is deployed from the built wasm with throwaway keys,
+  and thirteen steps come out as the contract promises — a small payment that goes, a larger
+  one held and released by the owner, one withdrawn by the agent, a new payee approved with
+  its payment, a payment over the cap refused and that refusal put on the ledger, and the
+  agent's budget charged for exactly what was sent. The published 0.3.6 is unchanged; this
+  ships with the v5 deployment.
+
 - **Added (treasury v5 and its factory, in the repository, not deployed)** — what the beta's
   users asked for, as a new contract beside the one that is live: `contracts/treasury_v5` and
   `contracts/treasury_factory_v5`. `contracts/treasury` stays as deployed and no existing

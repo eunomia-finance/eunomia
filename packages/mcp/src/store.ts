@@ -51,6 +51,60 @@ export function fileExceptionStore(dir: string): ExceptionStore {
   };
 }
 
+/** A payment a v5 treasury recorded and is holding for its owner's approval. The chain is the
+ *  truth about whether it still waits; this remembers what was asked and in which ledger, so
+ *  the answer can be looked up after the hold itself is gone. */
+export interface HoldRecord {
+  /** the treasury's hold id, decimal string */
+  id: string;
+  to: string;
+  /** stroops, decimal string */
+  amount: string;
+  taskId: string;
+  /** the transaction that opened it */
+  txHash: string;
+  ledger: number;
+  /** unix seconds */
+  at: number;
+}
+
+export interface HoldStore {
+  load(treasuryId: string): HoldRecord[];
+  add(treasuryId: string, record: HoldRecord): void;
+}
+
+export function memoryHoldStore(): HoldStore {
+  const m = new Map<string, HoldRecord[]>();
+  return {
+    load: (id) => [...(m.get(id) ?? [])],
+    add: (id, r) => void m.set(id, [...(m.get(id) ?? []).filter((x) => x.id !== r.id), r]),
+  };
+}
+
+/** Kept short: a hold lasts seven days, so old records answer nothing. */
+const HOLD_RECORDS_KEPT = 50;
+
+export function fileHoldStore(dir: string): HoldStore {
+  const file = (id: string) => join(dir, `${id}.holds.json`);
+  const load = (id: string): HoldRecord[] => {
+    try {
+      if (!existsSync(file(id))) return [];
+      const parsed: unknown = JSON.parse(readFileSync(file(id), "utf8"));
+      return Array.isArray(parsed) ? (parsed as HoldRecord[]).filter((r) => r && typeof r.id === "string") : [];
+    } catch {
+      return [];
+    }
+  };
+  return {
+    load,
+    add(id, record) {
+      mkdirSync(dir, { recursive: true });
+      const rest = load(id).filter((x) => x.id !== record.id);
+      writeFileSync(file(id), JSON.stringify([...rest, record].slice(-HOLD_RECORDS_KEPT), null, 2));
+    },
+  };
+}
+
 /** What the agent bought through call_service — the part of "what did it spend on" the chain
  *  cannot answer: a float payment on-chain names only the address paid, never the service. */
 export interface PurchaseRecord {

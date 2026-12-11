@@ -2,7 +2,8 @@
 // RPC or the ledger said into that same vocabulary, so an agent reads one set of names
 // whether the refusal came from a pre-flight, a simulation or a transaction on-chain.
 import type { xdr } from "@stellar/stellar-sdk";
-import { Errors } from "./bindings/treasury.js";
+// v5's codes are a superset of v4's (1–17 mean what they meant), so one table names both.
+import { Errors } from "./bindings/treasuryV5.js";
 import type { Reason } from "./budget.js";
 
 const CONTRACT_ERROR_RE = /Error\(Contract,\s*#?(\d+)\)/;
@@ -21,6 +22,12 @@ const DETAILS: Record<number, string> = {
   15: "amount exceeds what is left of this month's budget",
   16: "deposit would take the treasury over its deposit cap",
   17: "the Leash is a task budget and this payee is not one it names — ask the owner for a budget that includes it",
+  // v5
+  18: "there is no payment waiting under that id — it was released, declined, or its time ran out",
+  19: "too many payments are already waiting for the owner (at most 4 from one agent, 16 in all) — wait for an answer or withdraw one",
+  20: "this key may not do that",
+  21: "this agent has no live budget on the treasury — the owner must give it one, or its time has run out",
+  23: "that payment waited longer than seven days and can no longer be released — ask again if it is still needed",
 };
 
 /** Codes the token contract raises from inside pay(), not the treasury's policy. They reach

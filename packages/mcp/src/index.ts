@@ -16,6 +16,7 @@ export * from "./onchain.js";
 export * from "./exceptionCodec.js";
 export * from "./exception.js";
 export * from "./store.js";
-export { serializeBudget, serializeOutcome, ownerActionsFor, registerTools } from "./tools.js";
+export * from "./holds.js";
+export { serializeBudget, serializeOutcome, serializeHold, ownerActionsFor, registerTools } from "./tools.js";
 export { createServer, contextFromEnv, SERVER_NAME, SERVER_VERSION } from "./server.js";
 export type { ServerContext } from "./server.js";

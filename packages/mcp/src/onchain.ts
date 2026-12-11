@@ -10,9 +10,13 @@ import type { Reason } from "./budget.js";
 import { reasonsFromDiagnostics } from "./errors.js";
 import { requireTreasury, type PayArgs } from "./pay.js";
 import type { ServerContext } from "./server.js";
-import { agentKeypair, diagnosticsOf, INCLUSION_FEE, makeSigningClient, pollTransaction } from "./signer.js";
+import { agentKeypair, diagnosticsOf, INCLUSION_FEE, makeSigningClient, makeSigningV5Client, pollTransaction } from "./signer.js";
+import { treasuryVersion } from "./treasury.js";
 
-export const payArgs = (a: PayArgs): xdr.ScVal[] => [
+/** The arguments of `pay` as the contract takes them: v4 `(task, to, amount)`; v5 names the
+ *  paying agent first, `(agent, task, to, amount)`. */
+export const payArgs = (a: PayArgs, v5Agent?: string): xdr.ScVal[] => [
+  ...(v5Agent ? [new Address(v5Agent).toScVal()] : []),
   nativeToScVal(a.taskId, { type: "u64" }),
   new Address(a.to).toScVal(),
   nativeToScVal(a.amount, { type: "i128" }),
@@ -41,17 +45,22 @@ export interface RecordedRejection {
 export async function recordRejectionOnChain(
   ctx: ServerContext,
   args: PayArgs,
-  deps: { server?: rpc.Server; signingClient?: Client; poll?: typeof pollTransaction } = {},
+  deps: { server?: rpc.Server; signingClient?: Client; poll?: typeof pollTransaction; version?: number } = {},
 ): Promise<RecordedRejection> {
   const treasuryId = requireTreasury(ctx);
   if (!ctx.credential) throw new Error("No agent credential — run `eunomia-mcp init` first.");
   const kp = agentKeypair(ctx.credential);
   const server = deps.server ?? new rpc.Server(ctx.net.rpcUrl);
   const client = deps.signingClient ?? makeSigningClient(ctx.net, treasuryId, ctx.credential);
+  const version = deps.version ?? (await treasuryVersion(client));
+  const v5Agent = version >= 5 ? kp.publicKey() : undefined;
 
   // 1. Probe: the smallest payment to the same payee. Its footprint covers everything the
-  //    refused call reads before it bails, and its fee is an upper bound.
-  const probe = await client.pay({ task_id: args.taskId, to: args.to, amount: 1n });
+  //    refused call reads before it bails, and its fee is an upper bound. (On v5 a probe that
+  //    would be held for approval simulates fine as well: a hold is a success.)
+  const probe = v5Agent
+    ? await makeSigningV5Client(ctx.net, treasuryId, ctx.credential).pay({ agent: v5Agent, task_id: args.taskId, to: args.to, amount: 1n })
+    : await client.pay({ task_id: args.taskId, to: args.to, amount: 1n });
   const sim = probe.simulation;
   if (!sim || rpc.Api.isSimulationError(sim)) {
     const why = sim && "error" in sim ? sim.error : "no simulation";
@@ -70,7 +79,7 @@ export async function recordRejectionOnChain(
   const fee = (BigInt(sim.minResourceFee) + BigInt(INCLUSION_FEE)).toString();
 
   // 2. The refused call, with the invoker auth entry bound to its real arguments.
-  const fnArgs = payArgs(args);
+  const fnArgs = payArgs(args, v5Agent);
   const hostFn = new Contract(treasuryId).call("pay", ...fnArgs).body().invokeHostFunctionOp().hostFunction();
   const op = Operation.invokeHostFunction({ func: hostFn, auth: [sourceAccountAuth(treasuryId, "pay", fnArgs)] });
   const account = await server.getAccount(kp.publicKey());

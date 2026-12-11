@@ -5,6 +5,7 @@
 import { Keypair, TransactionBuilder, rpc, xdr } from "@stellar/stellar-sdk";
 import { basicNodeSigner } from "@stellar/stellar-sdk/contract";
 import { Client } from "./bindings/treasury.js";
+import { Client as V5Client } from "./bindings/treasuryV5.js";
 import type { Credential } from "./credential.js";
 import type { NetworkConfig } from "./network.js";
 
@@ -22,6 +23,19 @@ export function makeSigningClient(net: NetworkConfig, contractId: string, cred: 
   const kp = agentKeypair(cred);
   const { signTransaction } = basicNodeSigner(kp, net.passphrase);
   return new Client({
+    contractId,
+    networkPassphrase: net.passphrase,
+    rpcUrl: net.rpcUrl,
+    publicKey: kp.publicKey(),
+    signTransaction,
+  });
+}
+
+/** The same, speaking the v5 interface: `pay` names the agent, and the agent is this key. */
+export function makeSigningV5Client(net: NetworkConfig, contractId: string, cred: Credential): V5Client {
+  const kp = agentKeypair(cred);
+  const { signTransaction } = basicNodeSigner(kp, net.passphrase);
+  return new V5Client({
     contractId,
     networkPassphrase: net.passphrase,
     rpcUrl: net.rpcUrl,

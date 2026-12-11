@@ -195,7 +195,7 @@ async function status(): Promise<void> {
   const ctx = contextFromEnv(env);
   const treasury = requireTreasury(env);
   const client = makeClient(ctx.net, treasury);
-  const snap = await readTreasury(client, treasury);
+  const snap = await readTreasury(client, treasury, ctx.credential?.agentPublicKey ?? null);
   const budget = computeBudget(snap, ctx.credential?.agentPublicKey ?? null, Math.floor(Date.now() / 1000));
   const unit = await treasuryUnit(ctx.net, treasury, snap.config.token);
   console.log(JSON.stringify({ agentPublicKey: ctx.credential?.agentPublicKey ?? null, ...serializeBudget(budget, ctx.net.name, unit) }, null, 2));
@@ -234,7 +234,8 @@ async function pay(): Promise<void> {
     }
   }
   console.log(JSON.stringify(out, null, 2));
-  if (!outcome.paid) process.exitCode = outcome.reasons.length > 0 ? 3 : 1;
+  // Exit codes: 0 paid, 3 refused by policy, 4 held for the owner's approval, 1 anything else.
+  if (!outcome.paid) process.exitCode = outcome.stage === "held" ? 4 : outcome.reasons.length > 0 ? 3 : 1;
 }
 
 async function main(): Promise<void> {

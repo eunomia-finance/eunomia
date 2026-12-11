@@ -1,10 +1,14 @@
 // Pure budget arithmetic over a treasury snapshot. Mirrors the contract's checks so an
 // agent can pre-flight a payment and read the same rejection vocabulary the chain uses;
 // the treasury contract remains the final word at payment time.
-import { Errors } from "./bindings/treasury.js";
+//
+// v5 codes are a superset of v4's (1–17 unchanged), so the names come from the v5 binding.
+import { Errors } from "./bindings/treasuryV5.js";
 
 export interface TreasurySnapshot {
   contractId: string;
+  /** what `version()` answers: 4, 5, … — 0 for a treasury older than the call itself */
+  version?: number;
   config: { admin: string; agent: string; token: string; daily_limit: bigint; per_task_limit: bigint };
   balance: bigint;
   locked: bigint;
@@ -26,6 +30,14 @@ export interface TreasurySnapshot {
     depositCap: bigint;
     /** payees the current Leash is restricted to; empty = any approved payee */
     sessionPayees: string[];
+  };
+  /** v5 surfaces. In v5 every agent has its own budget, so `session` above is THIS agent's
+   *  budget (or null), never another agent's. */
+  v5?: {
+    /** when the owner wants to be asked before a payment goes */
+    approval: { askEnabled: boolean; askAbove: bigint; askNewPayee: boolean };
+    /** this agent's payments waiting for an answer */
+    holds: { id: bigint; expires: number }[];
   };
 }
 
@@ -68,7 +80,18 @@ export interface Budget {
   spendableNow: bigint;
   blockers: string[];
   reputationPolicy: TreasurySnapshot["reputationPolicy"];
-  decision?: { amount: bigint; allowed: boolean; reasons: Reason[] };
+  /** v5: when the owner asked to be asked. null on older treasuries and when approvals are off. */
+  approval: { askAbove: bigint | null; askNewPayee: boolean } | null;
+  /** v5: how many of this agent's payments are waiting for the owner */
+  waiting: number;
+  decision?: {
+    amount: bigint;
+    allowed: boolean;
+    reasons: Reason[];
+    /** v5: true when the payment is within every limit but above the owner's approval
+     *  threshold — it would be recorded and wait for the owner instead of being sent */
+    heldForApproval?: boolean;
+  };
 }
 
 const max0 = (v: bigint) => (v < 0n ? 0n : v);
@@ -174,6 +197,11 @@ export function computeBudget(
     spendableNow,
     blockers,
     reputationPolicy: s.reputationPolicy,
+    approval:
+      s.v5 && (s.v5.approval.askEnabled || s.v5.approval.askNewPayee)
+        ? { askAbove: s.v5.approval.askEnabled ? s.v5.approval.askAbove : null, askNewPayee: s.v5.approval.askNewPayee }
+        : null,
+    waiting: s.v5?.holds.filter((h) => h.expires > nowSec).length ?? 0,
   };
 
   if (amount !== undefined) {
@@ -198,7 +226,10 @@ export function computeBudget(
         reasons.push(reason(6, `amount exceeds the treasury's free balance (${freeBalance} stroops)`));
       }
     }
-    b.decision = { amount, allowed: canSpend && reasons.length === 0, reasons };
+    const allowed = canSpend && reasons.length === 0;
+    // The owner is never asked about their own payment (the contract's rule, mirrored).
+    const asked = b.approval?.askAbove != null && amount > b.approval.askAbove && !rootSpends;
+    b.decision = { amount, allowed, reasons, ...(allowed && asked ? { heldForApproval: true } : {}) };
   }
   return b;
 }

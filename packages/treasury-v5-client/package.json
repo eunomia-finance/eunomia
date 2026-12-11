@@ -1,0 +1,20 @@
+{
+  "version": "0.0.0",
+  "name": "treasury-v5-client",
+  "type": "module",
+  "exports": "./dist/index.js",
+  "typings": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "generate": "stellar contract bindings typescript --wasm ../../target/wasm32v1-none/release/treasury_v5.wasm --output-dir \"${TMPDIR:-/tmp}/treasury-v5-bindings\" --overwrite && cp \"${TMPDIR:-/tmp}/treasury-v5-bindings/src/index.ts\" src/index.ts && npm run sync:mcp",
+    "sync:mcp": "cp src/index.ts ../mcp/src/bindings/treasuryV5.ts",
+    "check:sync": "cmp src/index.ts ../mcp/src/bindings/treasuryV5.ts"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^16.2.0",
+    "buffer": "6.0.3"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.2"
+  }
+}

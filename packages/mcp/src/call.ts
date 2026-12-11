@@ -296,7 +296,7 @@ export async function callService(ctx: ServerContext, args: CallArgs, deps: Call
   // The rules, read from the chain once for this call.
   const client = deps.readClient ?? makeClient(ctx.net, treasuryId);
   const now = deps.now ?? ctx.now ?? (() => Math.floor(Date.now() / 1000));
-  const snap = await readTreasury(client, treasuryId);
+  const snap = await readTreasury(client, treasuryId, ctx.credential.agentPublicKey);
   const budget = computeBudget(snap, ctx.credential.agentPublicKey, now());
   const stopped = floatStop(snap, budget, ctx.credential.agentPublicKey);
   if (stopped) {

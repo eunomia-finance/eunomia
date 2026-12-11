@@ -11,6 +11,7 @@ import { errText, reasonFromCode } from "./errors.js";
 import { closeException, readExceptionEntry, submitException } from "./exception.js";
 import { EXCEPTION_PREFIX, exceptionIdOf } from "./exceptionCodec.js";
 import { contractUrl, fromStroops, toStroops, txUrl, type NetworkName } from "./format.js";
+import { checkHold, withdrawHold, type HoldStatus } from "./holds.js";
 import { payFromTreasury, preflightReasons, TRUSTLINE_MISSING, type PayOutcome } from "./pay.js";
 import { lacksTrustline } from "./receiver.js";
 import { listAllowedPayees } from "./payees.js";
@@ -61,10 +62,23 @@ export function serializeBudget(b: Budget, net: NetworkName, unit: string | null
       registry: b.reputationPolicy.registry,
       minReputation: b.reputationPolicy.minReputation.toString(),
     },
+    // v5: when the owner wants to be asked before a payment goes. A payment above `askAbove`,
+    // or to an address not yet approved when `askNewPayee` is set, is recorded and waits.
+    approval: b.approval && {
+      askAbove: b.approval.askAbove === null ? null : amt(b.approval.askAbove),
+      askNewPayee: b.approval.askNewPayee,
+    },
+    waitingForOwner: b.waiting,
     decision: b.decision && {
       amount: amt(b.decision.amount),
       allowed: b.decision.allowed,
       reasons: b.decision.reasons,
+      ...(b.decision.heldForApproval
+        ? {
+            heldForApproval: true,
+            note: "Within every limit, but above the amount the owner wants to be asked about: pay will record it and it will wait for the owner's approval.",
+          }
+        : {}),
     },
     links: { contract: contractUrl(net, b.contractId) },
     note: `Every amount here is a decimal string${unit ? ` in ${unit}` : " in the treasury's token"}. Numbers are pre-flight reads; the treasury contract enforces the same rules on-chain at payment time.`,
@@ -91,6 +105,20 @@ export const ownerActionsFor = (codes: number[]): string[] =>
 export function serializeOutcome(o: PayOutcome, net: NetworkName, unit: string | null = null): Record<string, unknown> {
   const base = { paid: o.paid, to: o.to, amount: amt(o.amount), unit, amountStroops: o.amount.toString(), taskId: o.taskId.toString() };
   if (o.paid) return { ...base, txHash: o.txHash, ledger: o.ledger, links: { tx: txUrl(net, o.txHash) } };
+  if (o.stage === "held") {
+    return {
+      ...base,
+      stage: "held",
+      held: true,
+      holdId: o.holdId?.toString() ?? null,
+      message: o.message,
+      txHash: o.txHash,
+      ledger: o.ledger,
+      links: o.txHash ? { tx: txUrl(net, o.txHash) } : {},
+      nextStep: "check_hold",
+      note: "Waiting is not a refusal and not a payment. Carry on with what does not need this purchase, and check back; do not send the payment again.",
+    };
+  }
   const policyRefusal = o.reasons.length > 0;
   return {
     ...base,
@@ -161,7 +189,7 @@ export function registerTools(server: McpServer, ctx: ServerContext): void {
       if (!isValidContractId(ctx.treasuryId)) return fail(badTreasury(ctx.treasuryId));
       try {
         const client = makeClient(ctx.net, ctx.treasuryId);
-        const snap = await readTreasury(client, ctx.treasuryId);
+        const snap = await readTreasury(client, ctx.treasuryId, ctx.credential?.agentPublicKey ?? null);
         const budget = computeBudget(
           snap,
           ctx.credential?.agentPublicKey ?? null,
@@ -248,7 +276,7 @@ export function registerTools(server: McpServer, ctx: ServerContext): void {
     {
       title: "Pay from the treasury",
       description:
-        'Pay a payee from the Eunomia treasury with this agent\'s Leash key. Give `to` + `amount` (treasury token, e.g. "2.5"), or pass an x402 payment option (`x402` = one element of a 402 response\'s `accepts[]`: scheme "exact", this network, the treasury\'s asset) and it is settled through the treasury\'s on-chain pay(). Refusals come back with the contract\'s own error codes — they are policy, not failures; call request_exception to ask the owner.',
+        'Pay a payee from the Eunomia treasury with this agent\'s Leash key. Give `to` + `amount` (treasury token, e.g. "2.5"), or pass an x402 payment option (`x402` = one element of a 402 response\'s `accepts[]`: scheme "exact", this network, the treasury\'s asset) and it is settled through the treasury\'s on-chain pay(). Refusals come back with the contract\'s own error codes — they are policy, not failures; call request_exception to ask the owner. On a treasury whose owner asked to be asked (a payment above an amount, or to an address not yet approved) the answer can be `held`: recorded, not sent, waiting for the owner — do not pay again, follow it with check_hold.',
       inputSchema: {
         to: z.string().optional().describe("Payee address (G… or C…)"),
         amount: z.string().optional().describe('Amount in the treasury\'s token (the `unit` check_budget reports), e.g. "2.5"'),
@@ -434,4 +462,82 @@ export function registerTools(server: McpServer, ctx: ServerContext): void {
       }
     },
   );
+
+  server.registerTool(
+    "check_hold",
+    {
+      title: "Check a payment waiting for approval",
+      description:
+        "Where a payment stands that the treasury recorded instead of sending (pay answered `held`): `waiting` — the owner has not answered; `paid` — released, the payee has the money; `declined` — the owner said no; `expired` — seven days passed; `gone` — neither waiting nor answered that this server can see (the agent's budget was taken away, or the answer is more than a week old). Give the `holdId` pay returned, or nothing to list this agent's waiting payments. `withdraw: true` takes a waiting request back.",
+      inputSchema: {
+        holdId: z.string().regex(/^\d+$/).optional().describe("The holdId pay returned"),
+        withdraw: z.boolean().optional().describe("Withdraw this request: the treasury forgets it"),
+      },
+    },
+    async ({ holdId, withdraw }) => {
+      if (!ctx.treasuryId) return fail(NO_TREASURY);
+      if (!isValidContractId(ctx.treasuryId)) return fail(badTreasury(ctx.treasuryId));
+      if (!ctx.credential) return fail(NO_CREDENTIAL);
+      try {
+        const unit = await treasuryUnit(ctx.net, ctx.treasuryId);
+        if (holdId === undefined) {
+          if (withdraw) return fail("Give the `holdId` of the request to withdraw.");
+          const snap = await readTreasury(makeClient(ctx.net, ctx.treasuryId), ctx.treasuryId, ctx.credential.agentPublicKey);
+          if (!snap.v5) return ok({ treasury: ctx.treasuryId, waiting: [], note: "This treasury sends or refuses; it never holds a payment for approval." });
+          const waiting = [];
+          for (const h of snap.v5.holds) waiting.push(serializeHold(await checkHold(ctx, h.id, { now }), ctx.net.name, unit));
+          return ok({ treasury: ctx.treasuryId, waiting });
+        }
+        const id = BigInt(holdId);
+        const status = await checkHold(ctx, id, { now });
+        if (!withdraw) return ok({ treasury: ctx.treasuryId, ...serializeHold(status, ctx.net.name, unit) });
+        if (status.status !== "waiting" && status.status !== "expired") {
+          return ok({ treasury: ctx.treasuryId, withdrawn: false, ...serializeHold(status, ctx.net.name, unit), note: "Nothing to withdraw: it is no longer waiting." });
+        }
+        if (!status.mine) return fail("That payment was asked for by another agent's key; only the one that asked can withdraw it.");
+        const { txHash } = await withdrawHold(ctx, id);
+        return ok({ treasury: ctx.treasuryId, withdrawn: true, holdId, txHash, links: { tx: txUrl(ctx.net.name, txHash) } });
+      } catch (e) {
+        return fail(`check_hold failed: ${errText(e)}`);
+      }
+    },
+  );
+}
+
+/** HoldStatus → transport-safe JSON with what the agent should do next. */
+export function serializeHold(s: HoldStatus, net: NetworkName, unit: string | null = null): Record<string, unknown> {
+  const base = { holdId: s.id.toString(), status: s.status };
+  switch (s.status) {
+    case "waiting":
+    case "expired":
+      return {
+        ...base,
+        to: s.to,
+        amount: amt(s.amount),
+        unit,
+        amountStroops: s.amount.toString(),
+        taskId: s.taskId.toString(),
+        expiresAt: new Date(s.expiresAt * 1000).toISOString(),
+        newPayee: s.newPayee,
+        nextStep:
+          s.status === "waiting"
+            ? "wait for the owner — do not pay again; check back later"
+            : "it can no longer be released — withdraw it (withdraw: true), and pay again if the purchase is still needed",
+      };
+    case "paid":
+      return { ...base, releasedBy: s.by, txHash: s.txHash, links: { tx: txUrl(net, s.txHash) }, nextStep: "done — the payee has been paid" };
+    case "declined":
+      return {
+        ...base,
+        declinedBy: s.by,
+        txHash: s.txHash,
+        links: { tx: txUrl(net, s.txHash) },
+        nextStep: "the owner said no to this payment — do not send it again; tell the owner what it was for if it still matters",
+      };
+    case "gone":
+      return {
+        ...base,
+        nextStep: "check_budget — if this agent's budget was taken away, nothing of it can be released; otherwise the answer is older than a week",
+      };
+  }
 }
