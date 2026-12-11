@@ -139,6 +139,15 @@ describe("relayNetwork", () => {
     expect(() => relayNetwork({ ...ENV, RELAY_NETWORK: "futurenet" })).toThrow(/unknown/);
   });
 
+  it("knows one provider until a second is set, the preferred one first", () => {
+    expect(relayNetwork(ENV).rpcUrls).toEqual(["https://rpc.example"]);
+    expect(relayNetwork({ ...ENV, RELAY_RPC_URL_2: " https://second.example " }).rpcUrls).toEqual([
+      "https://rpc.example",
+      "https://second.example",
+    ]);
+    expect(relayNetwork({ ...ENV, RELAY_RPC_URL_2: "https://rpc.example" }).rpcUrls).toEqual(["https://rpc.example"]);
+  });
+
   it("refuses a relay with no daily budget, and keeps a floor under the fee account", () => {
     const base = { RELAY_RPC_URL: "https://rpc.example" };
     expect(() => relayNetwork(base)).toThrow(/RELAY_DAILY_BUDGET_XLM/);

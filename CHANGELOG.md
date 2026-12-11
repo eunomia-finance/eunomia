@@ -7,6 +7,30 @@ deployed addresses and on-chain proofs in [`DEPLOYMENT.md`](DEPLOYMENT.md).
 
 ## [Unreleased]
 
+- **Added (a second RPC provider, and an alarm that reaches the operator)** — the first two
+  mainnet-readiness gates of the third Instawards sprint. **One provider was a single point of
+  failure:** the page, the relay and the indexer all read Stellar through it, so its outage or
+  a spent plan meant nobody could load a treasury and a passkey owner could not pause one.
+  `RELAY_RPC_URL_2` (the indexer's `RPC_URL_2`) names a second provider; a read the first
+  cannot serve — unreachable, 5xx, 429, or silent for ten seconds — is answered by the second,
+  and a provider that just failed is passed over for thirty seconds
+  (`web/src/lib/rpcFailover.ts`). A `sendTransaction` is never tried on both: a send whose
+  answer was lost may still land, and the same envelope sent again can come back `txBadSeq`,
+  which the relay answers by rebuilding under a new sequence. It goes once, to the provider
+  the calls just before it found alive; from the browser, a provider this worker instance has
+  not heard from in thirty seconds is asked whether it is there first. `/api/rpc` says which
+  provider answered in `x-rpc-upstream`. **The conditions that stop the product were log
+  lines,** which reach nobody who is not already looking. The app worker now runs a watchdog
+  every ten minutes (`web/src/lib/watchdog.ts`): each provider's health and how far apart
+  their ledgers are, the fee account against the floor the relay itself enforces, and the
+  indexer's last write — asked through a service binding, since the indexer has no public
+  URL and now answers `GET /status` to that binding alone. A change goes to the operator on
+  Telegram: once when it goes wrong, again if it gets worse, every twelve hours while it
+  lasts, once when it is over; a probe has to fail twice before it is called an outage, a
+  balance read off the ledger is believed at once. What it last said is kept in the relay's
+  Durable Object under its own key prefix. `docs/EVIDENCE-SOW3.md` starts the sprint's
+  evidence file, one row per commitment. `web/.gitignore` now ignores `.dev.vars`.
+
 - **Fixed (a treasury opened on a second device; the feed's units; the top bar)** — four
   things found while retaking the screenshots. **A treasury on a fresh device** showed "places
   it may pay: 0" and "4 · now: ask it for something" although it had three approved payees and

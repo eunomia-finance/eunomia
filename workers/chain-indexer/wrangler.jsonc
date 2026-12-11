@@ -6,7 +6,8 @@
   // stellar-base decodes XDR with Buffer
   "compatibility_flags": ["nodejs_compat"],
   "triggers": { "crons": ["*/15 * * * *"] },
-  // cron only: no public URL
+  // No public URL. Besides the cron, the worker answers GET /status to the app worker's
+  // service binding (its watchdog asks whether the cron is still writing).
   "workers_dev": false,
   "preview_urls": false,
   "observability": { "enabled": true },
@@ -18,5 +19,6 @@
   }
   // secrets (wrangler secret put …): SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, and RPC_URL —
   // the provider the app's worker holds as RELAY_RPC_URL; its URL carries the account key,
-  // so it is never a var.
+  // so it is never a var. Optional: RPC_URL_2, the second provider (the app's RELAY_RPC_URL_2),
+  // asked when the first cannot serve a call.
 }

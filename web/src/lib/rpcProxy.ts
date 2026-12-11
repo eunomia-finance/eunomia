@@ -9,11 +9,14 @@
 // simulations and submitting a transaction the caller already signed — one request at a time,
 // within a size bound and a per-IP rate. It adds no authority: anything sent through it could
 // be sent to any public RPC.
-import { clean, type RateLimiter } from "./relayHandler.js";
+//
+// With a second provider configured (RELAY_RPC_URL_2) a read that the first one cannot serve
+// is answered by the second; see rpcFailover.ts for why a send is never tried twice. The
+// answer carries which provider served it (x-rpc-upstream: 1 or 2) and nothing else about it.
+import { type RateLimiter } from "./relayHandler.js";
+import { forwardRpc, upstreamUrls, type ForwardDeps, type RpcUpstreamEnv } from "./rpcFailover.js";
 
-export interface RpcEnv {
-  RELAY_RPC_URL?: string;
-}
+export type RpcEnv = RpcUpstreamEnv;
 
 /** The JSON-RPC methods the app uses. Anything else is refused before it costs a call. */
 export const RPC_METHODS: ReadonlySet<string> = new Set([
@@ -50,12 +53,13 @@ export async function handleRpc(
   env: RpcEnv,
   limiter: RateLimiter | undefined,
   fetchFn: typeof fetch = fetch,
+  failover: Omit<ForwardDeps, "fetchFn"> = {},
 ): Promise<Response> {
   if (request.method !== "POST") return rpcError(405, null, "POST only.");
-  const upstream = clean(env.RELAY_RPC_URL);
+  const upstreams = upstreamUrls(env);
   // Fails closed: without a provider or a limiter this endpoint would be a hole, not a feature.
-  if (!upstream || !limiter) {
-    console.error("[rpc] not configured:", !upstream ? "RELAY_RPC_URL" : "RPC_LIMITER");
+  if (upstreams.length === 0 || !limiter) {
+    console.error("[rpc] not configured:", upstreams.length === 0 ? "RELAY_RPC_URL" : "RPC_LIMITER");
     return rpcError(503, null, "Unavailable.");
   }
 
@@ -82,17 +86,17 @@ export async function handleRpc(
   }
 
   try {
-    const res = await fetchFn(upstream, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: text,
-    });
-    return new Response(res.body, {
-      status: res.status,
-      headers: { "content-type": "application/json", "cache-control": "no-store" },
+    const { response, upstream } = await forwardRpc(upstreams, call.method, text, { ...failover, fetchFn });
+    return new Response(response.body, {
+      status: response.status,
+      headers: {
+        "content-type": "application/json",
+        "cache-control": "no-store",
+        "x-rpc-upstream": String(upstream),
+      },
     });
   } catch (e) {
-    // The provider's URL is the secret; its error text can quote it, so it stays in the log.
+    // A provider's URL is the secret; its error text can quote it, so it stays in the log.
     console.error("[rpc] upstream failed:", e instanceof Error ? e.name : "error");
     return rpcError(502, call.id, "Upstream unavailable.");
   }

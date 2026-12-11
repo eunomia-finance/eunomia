@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { ProviderHealth } from "./rpcFailover";
 import { MAX_BODY_BYTES, handleRpc } from "./rpcProxy";
 
 const UPSTREAM = "https://provider.example/v1/secret-key";
@@ -67,6 +68,40 @@ describe("handleRpc", () => {
     const res = await handleRpc(post({ jsonrpc: "2.0", id: 3, method: "getHealth" }), env, open, fetchFn);
     expect(res.status).toBe(502);
     expect(await res.text()).not.toContain("secret-key");
+  });
+
+  describe("with a second provider", () => {
+    const SECOND = "https://other.example/v1/second-key";
+    const two = { RELAY_RPC_URL: UPSTREAM, RELAY_RPC_URL_2: SECOND };
+    const firstDown = () =>
+      vi.fn(async (url: string | URL | Request) => {
+        if (String(url) === UPSTREAM) throw new TypeError(`fetch to ${UPSTREAM} failed`);
+        return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: { sequence: 8 } }));
+      }) as unknown as typeof fetch;
+    const fresh = () => ({ health: new ProviderHealth(), timeout: () => undefined });
+
+    it("says which provider answered, and nothing else about it", async () => {
+      const res = await handleRpc(post({ jsonrpc: "2.0", id: 1, method: "getLatestLedger" }), two, open, upstreamOk(), fresh());
+      expect(res.headers.get("x-rpc-upstream")).toBe("1");
+    });
+
+    it("serves a read from the second while the first is down", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const res = await handleRpc(post({ jsonrpc: "2.0", id: 1, method: "getLatestLedger" }), two, open, firstDown(), fresh());
+      expect(res.status).toBe(200);
+      expect(res.headers.get("x-rpc-upstream")).toBe("2");
+      expect(await res.text()).not.toMatch(/secret-key|second-key/);
+    });
+
+    it("keeps both URLs out of the answer when neither provider is there", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const dead = vi.fn(async (url: string | URL | Request) => {
+        throw new Error(`fetch to ${String(url)} failed`);
+      }) as unknown as typeof fetch;
+      const res = await handleRpc(post({ jsonrpc: "2.0", id: 4, method: "getHealth" }), two, open, dead, fresh());
+      expect(res.status).toBe(502);
+      expect(await res.text()).not.toMatch(/secret-key|second-key/);
+    });
   });
 
   it("only takes POST", async () => {

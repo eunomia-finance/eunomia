@@ -40,5 +40,6 @@ public/docs/
 
 docs-site/.vitepress/cache/
 
-# wrangler local state
+# wrangler local state, and the file `wrangler dev` reads local secrets from
 .wrangler
+.dev.vars*

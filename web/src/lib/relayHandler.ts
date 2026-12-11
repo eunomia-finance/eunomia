@@ -26,6 +26,7 @@ import { classifyHostFunction, walletDeployFromEnvelope, type HostCall } from ".
 import { SAFETY_LANE, safetyCallsLane, type FeeBudget } from "./relayBudget.js";
 import { allowedWasmHashes, authEntriesAreSafe, isRelayAllowed } from "./relayGuard.js";
 import { submitEnvelope, submitHostFunction, type Release } from "./relaySubmit.js";
+import { failoverRpc } from "./rpcFailover.js";
 
 export interface RelayEnv {
   /** pubnet, the only network; anything else is refused rather than guessed at */
@@ -33,6 +34,8 @@ export interface RelayEnv {
   /** the fee account */
   RELAY_SECRET?: string;
   RELAY_RPC_URL?: string;
+  /** a second RPC provider, used while the first one fails (rpcFailover.ts); optional */
+  RELAY_RPC_URL_2?: string;
   RELAY_ALLOWED_CONTRACTS?: string;
   RELAY_ALLOWED_WASM?: string;
   /** the treasury factory to admit */
@@ -75,6 +78,8 @@ export interface RelayNetwork {
   name: "pubnet";
   passphrase: string;
   rpcUrl: string;
+  /** every configured provider, the preferred one first: `rpcUrl`, then the second if set */
+  rpcUrls: string[];
   /** contracts admitted by address */
   contracts: string[];
   /** stroops */
@@ -142,10 +147,12 @@ export function relayNetwork(env: RelayEnv): RelayNetwork {
   if (dailyBudget === null) throw new Error("RELAY_DAILY_BUDGET_XLM is required");
   const listed = csv(env.RELAY_ALLOWED_CONTRACTS);
   const factory = clean(env.RELAY_FACTORY_ID);
+  const second = clean(env.RELAY_RPC_URL_2);
   return {
     name,
     passphrase: "Public Global Stellar Network ; September 2015",
     rpcUrl,
+    rpcUrls: second && second !== rpcUrl ? [rpcUrl, second] : [rpcUrl],
     contracts: factory ? [...listed, factory] : listed,
     dailyBudget,
     // A factory create measured about 0.32 XLM of resource fee (0.42 padded); 1 XLM leaves
@@ -284,7 +291,7 @@ export async function handleRelay(req: Request, env: RelayEnv, guards: RelayGuar
   const isEnvelope = typeof envelope === "string" && envelope.length > 0;
   if (!isFuncCall && !isEnvelope) return json({ error: "Malformed request." }, 400);
 
-  const server: RelayRpc = guards.server ?? new rpc.Server(net.rpcUrl);
+  const server: RelayRpc = guards.server ?? failoverRpc(net.rpcUrls.map((url) => new rpc.Server(url)));
   // The wallet code this deployment sponsors, as the env names it. `wasmHashes` adds every
   // treasury version to it: contracts running either may be called, but only a wallet may be
   // deployed from a signed envelope.

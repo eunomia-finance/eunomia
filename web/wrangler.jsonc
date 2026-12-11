@@ -31,6 +31,11 @@
     "bindings": [{ "name": "RELAY_BUDGET", "class_name": "RelayBudget" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RelayBudget"] }],
+  // The watchdog (src/lib/watchdog.ts): every ten minutes it checks the RPC providers, the fee
+  // account and the indexer, and tells the operator on Telegram when one of them goes wrong.
+  "triggers": { "crons": ["*/10 * * * *"] },
+  // The chain indexer has no public URL; the watchdog asks it how far it has got through this.
+  "services": [{ "binding": "INDEXER", "service": "eunomia-chain-indexer" }],
   // Mainnet only. Without any of these, or without its secrets, the relay answers 503 rather
   // than guess (fails closed).
   // Optional: RELAY_MAX_FEE_XLM (default 1), RELAY_MIN_BALANCE_XLM (default 5) and
@@ -39,6 +44,10 @@
   // Secrets (wrangler secret put …): RELAY_SECRET, the fee account; RELAY_RPC_URL, the RPC
   // provider's URL — it carries the account key, so it is never a var. The relay submits
   // through it and /api/rpc forwards the browser's calls to it.
+  // Optional secrets: RELAY_RPC_URL_2, a second provider (another company's) that serves while
+  // the first one fails (src/lib/rpcFailover.ts); ALERT_TELEGRAM_TOKEN and
+  // ALERT_TELEGRAM_CHAT_ID, the bot and the chat the watchdog's alerts go to — without them
+  // the watchdog still runs and only logs.
   "vars": {
     "RELAY_NETWORK": "pubnet",
     // the treasury factory and the registry (src/networks.ts, DEPLOYMENT.md)

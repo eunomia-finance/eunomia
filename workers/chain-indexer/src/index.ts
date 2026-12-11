@@ -14,6 +14,8 @@ import {
 export interface Env {
   NETWORK: string; // "mainnet" — the label stored with every row
   RPC_URL: string;
+  /** a second provider, asked when the first cannot serve a call; optional (secret) */
+  RPC_URL_2?: string;
   REGISTRY_ID: string;
   SUPABASE_URL: string; // secret
   SUPABASE_SERVICE_ROLE_KEY: string; // secret
@@ -35,15 +37,40 @@ export function cursorLedger(cursor: string | null | undefined): number {
   return Number(BigInt(toid) >> 32n);
 }
 
-async function rpc<T>(env: Env, method: string, params: unknown): Promise<T> {
-  const res = await fetch(env.RPC_URL, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-  });
-  const body = (await res.json()) as { result?: T; error?: { message: string } };
-  if (body.error || !body.result) throw new Error(`${method}: ${body.error?.message ?? res.status}`);
-  return body.result;
+/** One JSON-RPC read, from the first provider that can serve it. Every call here is a read, and
+ *  a paging cursor is an event id — the same on any provider — so a run may be answered by
+ *  either one page by page. A provider that answers with an error is believed: only one that
+ *  cannot be reached, or cannot serve (5xx, 429), sends the call on to the next. */
+export async function rpc<T>(
+  env: Pick<Env, "RPC_URL" | "RPC_URL_2">,
+  method: string,
+  params: unknown,
+  fetchFn: typeof fetch = fetch,
+): Promise<T> {
+  const urls = [...new Set([env.RPC_URL, env.RPC_URL_2].map((u) => (u ?? "").trim()).filter(Boolean))];
+  let unreachable: unknown;
+  for (const url of urls) {
+    let res: Response;
+    try {
+      res = await fetchFn(url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+      });
+    } catch (e) {
+      // The URL carries the provider's key and a fetch error can quote it: keep the name only.
+      unreachable = new Error(`${method}: provider unreachable (${e instanceof Error ? e.name : "error"})`);
+      continue;
+    }
+    if (res.status >= 500 || res.status === 429) {
+      unreachable = new Error(`${method}: provider answered ${res.status}`);
+      continue;
+    }
+    const body = (await res.json()) as { result?: T; error?: { message: string } };
+    if (body.error || !body.result) throw new Error(`${method}: ${body.error?.message ?? res.status}`);
+    return body.result;
+  }
+  throw unreachable ?? new Error(`${method}: no RPC provider configured`);
 }
 
 /** Topic filters: the registry's `regd`, and treasury topics from any contract (narrowed to
@@ -153,7 +180,28 @@ export async function run(env: Env): Promise<{ pages: number; registrations: num
   return { pages: pages + 1, registrations, events: stored };
 }
 
+/** How far the indexer has got: when it last wrote, and the chain head it saw then. */
+export async function status(env: Env): Promise<{ updatedAt: string | null; lastLedger: number | null }> {
+  const res = await db(env, `chain_cursor?network=eq.${env.NETWORK}&select=updated_at,last_ledger`);
+  const rows = (await res.json()) as { updated_at: string | null; last_ledger: number | null }[];
+  return { updatedAt: rows[0]?.updated_at ?? null, lastLedger: rows[0]?.last_ledger ?? null };
+}
+
 export default {
+  // This worker has no public URL (wrangler.jsonc): the only caller is the app worker, through
+  // its service binding, asking whether the cron is still writing (web/src/lib/watchdog.ts).
+  async fetch(request: Request, env: Env): Promise<Response> {
+    if (request.method !== "GET" || new URL(request.url).pathname !== "/status") {
+      return new Response("Not found", { status: 404 });
+    }
+    try {
+      return Response.json(await status(env), { headers: { "cache-control": "no-store" } });
+    } catch (err: unknown) {
+      console.error(JSON.stringify({ ok: false, status: "unreadable", error: String(err) }));
+      return Response.json({ error: "unavailable" }, { status: 503 });
+    }
+  },
+
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext) {
     // Log, then rethrow: a failed run must show as a failed cron invocation, not a quiet one.
     ctx.waitUntil(

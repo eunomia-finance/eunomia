@@ -67,6 +67,22 @@ the token surfaces with the token's own numbering.
   takes the same URL as its secret `RPC_URL`. `check:no-secrets` fails any bundle that carries a secret
   seed, a test-network endpoint or the retired demo's addresses; CI builds with stand-in ids
   on every push.
+- **A second provider (2026-12-12).** `RELAY_RPC_URL_2` (optional secret; the indexer's is
+  `RPC_URL_2`) names a second provider, another company's. A read the first cannot serve
+  (unreachable, 5xx, 429, or no answer in ten seconds) is answered by the second, and a
+  provider that just failed is passed over for thirty seconds (`src/lib/rpcFailover.ts`). A
+  `sendTransaction` is never tried on both: a send whose answer was lost may still land, and
+  sending it again can come back `txBadSeq`, which the relay answers by rebuilding under a new
+  sequence. It goes once, to the provider the calls just before it found alive. Every answer
+  from `/api/rpc` says which provider served it in `x-rpc-upstream` (1 or 2). Without the
+  second secret everything behaves as before.
+- **The watchdog (2026-12-12).** The app worker runs on a cron every ten minutes
+  (`triggers` in `wrangler.jsonc`, `src/lib/watchdog.ts`): it asks each provider for its
+  health, reads the fee account's balance against the relay's own floor, and asks the
+  indexer — through a service binding, the indexer has no public URL — when it last wrote.
+  Changes go to the operator's Telegram chat (`ALERT_TELEGRAM_TOKEN`, `ALERT_TELEGRAM_CHAT_ID`,
+  both secrets; without them it only logs). What each message means is in
+  [`docs/RUNBOOK.md`](docs/RUNBOOK.md).
 - **What the relay pays for.** `RELAY_FACTORY_ID`, the contracts in `RELAY_ALLOWED_CONTRACTS`,
   and contracts running a wasm we ship (the treasury, in code; the passkey wallet, through
   `RELAY_ALLOWED_WASM`). No native-XLM transfers: a treasury is funded through its own
@@ -117,6 +133,9 @@ keeps only ~7 days of events.
 
 - Weekly numbers: `select * from chain_weekly;` (new treasuries, sessions, payments, paying
   treasuries, repeat treasuries = paid on 2+ distinct days).
+- It answers `GET /status` (when it last wrote, and the chain head it saw) to the app worker's
+  service binding only; the app's watchdog raises an alert after three missed runs. Deploy the
+  indexer before the app: the app's binding names this worker.
 - Deploy: set `RPC_URL` and `REGISTRY_ID` in `wrangler.jsonc`, then `cd workers/chain-indexer &&
   npm i && npx wrangler secret put SUPABASE_URL && npx wrangler secret put
   SUPABASE_SERVICE_ROLE_KEY && npx wrangler deploy`.

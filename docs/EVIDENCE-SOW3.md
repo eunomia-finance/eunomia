@@ -1,0 +1,76 @@
+# Instawards evidence — Eunomia, third Statement of Work
+
+> In progress. Approved 9 December 2026; this file is filled in as the work lands and becomes
+> the evidence pack at the end of the sprint. Last updated 12 December 2026.
+
+Evidence for the third Instawards Statement of Work, in the order of its section 6.1. Every
+transaction will be on **Stellar mainnet** and open on stellar.expert. The second SOW's
+evidence is in [`EVIDENCE-SOW2.md`](EVIDENCE-SOW2.md), the first in [`EVIDENCE.md`](EVIDENCE.md).
+
+**Status:** ✅ done, and the link shows it · 🟡 built or under way, not yet shown live · ⬜ not started
+
+---
+
+## Deliverable 1 — Real-world purchases
+
+> *Planned evidence: mainnet tx hashes + proof of delivery (screenshots) + npm release — an
+> agent asks for a budget for a named item, the owner approves once, the payment leaves the
+> treasury and the item arrives (a top-up on the phone, or a code shown with its digits hidden),
+> each step with its screenshot; the leftover is swept back. Tx hashes for the budget, the
+> payment and the bridge leg. The written result of the seller and bridge tests.*
+
+| | Commitment | Evidence |
+| --- | --- | --- |
+| ⬜ | Seller and bridge chosen from live tests with small real purchases; the result written down either way | |
+| ⬜ | Purchase path in `eunomia-mcp`: the item's price, a budget request for the exact amount, the payment, the bridge leg, delivery to the owner, the leftover swept back | |
+| ⬜ | The owner sees the item, the seller's price and the total before approving the budget | |
+| ⬜ | A real-world purchase by an agent on mainnet: tx hashes for the budget, the payment and the bridge leg; the item arriving, in screenshots | |
+| ⬜ | npm release carrying the purchase path | |
+
+## Deliverable 2 — Team treasuries and approval by amount
+
+> *Planned evidence: mainnet contract IDs + stellar.expert links + repo release + screenshots of
+> the approval screens + review package — the v5 factory and a v5 treasury on mainnet, tests in
+> CI. A small payment passing without a prompt; a payment above the threshold held, then
+> approved by the owner; a held payment declined; a first payment to a new payee held; a held
+> payment approved by the second approver; two agents paying from one treasury under separate
+> budgets. The review's findings and their status in SECURITY.md. The second RPC provider and
+> the operator alerts shown working; the review package in the repository.*
+
+| | Commitment | Evidence |
+| --- | --- | --- |
+| ⬜ | Treasury v5 and its factory on mainnet, beside the current factory, with the same deposit caps; tests in CI | |
+| ⬜ | A payment under the threshold passes without a prompt | |
+| ⬜ | A payment above the threshold is held, then approved once by the owner | |
+| ⬜ | A held payment is declined | |
+| ⬜ | The first payment to a new payee is held | |
+| ⬜ | A held payment is approved by the second approver, who can approve and pause but not withdraw or change limits | |
+| ⬜ | Two agents pay from one treasury, each under its own budget | |
+| ⬜ | The three low findings marked for the next version are closed in it: storage lifetime on write (L1), the escrow lifetime clamp (L2), the factory salt bound to the owner (L4) | |
+| ⬜ | Internal review of v5 before mainnet; findings and their status in [`SECURITY.md`](../SECURITY.md) | |
+| ⬜ | Approval screens in the app and the approval flow in `eunomia-mcp` | |
+| 🟡 | A second RPC provider with automatic failover | In the code: [`web/src/lib/rpcFailover.ts`](../web/src/lib/rpcFailover.ts) (the app's `/api/rpc` and the relay), [`workers/chain-indexer/src/index.ts`](../workers/chain-indexer/src/index.ts) (the indexer). Reads move to the second provider when the first cannot serve; a `sendTransaction` is never sent through both. Tested with the first provider unreachable against mainnet: reads answered by the second (`x-rpc-upstream: 2`). Live once the second provider's key is set and the workers are deployed; the live check goes here |
+| 🟡 | Operator alerts pushed for the relay's fee-account floor and a stalled indexer | In the code: [`web/src/lib/watchdog.ts`](../web/src/lib/watchdog.ts), run every ten minutes by the app worker; it also reports an RPC provider that stops answering. What each message means: [`RUNBOOK.md`](RUNBOOK.md#operator-alerts). Live once the bot is set and the workers are deployed; the first delivered message and one drill go here |
+| ⬜ | Review package for an auditor at the running code version: threat model, invariants, known limitations | |
+
+## Deliverable 3 — Pilot users and public communication
+
+> *Planned evidence: live usage page + scenario table with tx links + one user session
+> recording + demo video + interview summary — the public usage page; a table of the pilot's
+> treasuries and the usage scenario each completed, with stellar.expert links (one team, ten
+> outside); weekly numbers from the indexer; one pilot user's first session, screen-recorded;
+> the pause drill and its times; the team's demo video; the rewarded task and who completed it;
+> interview summaries in the sprint report.*
+
+| | Commitment | Evidence |
+| --- | --- | --- |
+| ⬜ | Public usage page fed by the on-chain indexer: treasuries, payments, refusals recorded on chain, repeat use | |
+| ⬜ | The indexer counts the agents' own payments, so repeat use is read from the chain and not by hand | |
+| ⬜ | Pilot: one team treasury and ten new outside treasuries on mainnet, each with one completed usage scenario and its tx links | |
+| ⬜ | Weekly numbers from the indexer (targets: at least five treasuries paying on more than one day; one team treasury with two or more agents paying) | |
+| ⬜ | One pilot user's first session, screen-recorded with their consent | |
+| ⬜ | A timed pause drill with pilot users | |
+| ⬜ | A short demo video of a real-world purchase | |
+| ⬜ | The rewarded task ("have your agent buy something you use") and who completed it | |
+| ⬜ | Six short interviews; their summaries in the sprint report | |
+| ⬜ | The period's numbers sent to the chapter for the Stellar Ambassador Program update | |
