@@ -7,6 +7,34 @@ deployed addresses and on-chain proofs in [`DEPLOYMENT.md`](DEPLOYMENT.md).
 
 ## [Unreleased]
 
+- **Added (treasury v5 and its factory, in the repository, not deployed)** — what the beta's
+  users asked for, as a new contract beside the one that is live: `contracts/treasury_v5` and
+  `contracts/treasury_factory_v5`. `contracts/treasury` stays as deployed and no existing
+  treasury changes. **A budget per agent:** v4 had one Leash at a time and approving a budget
+  replaced the one that was running; a treasury now keeps up to eight agents, each with its
+  own cap, deadline and optional payee list, and `pay` names the agent, who signs. v4's "root
+  agent" is gone: the only key that spends without a budget is the owner's. **Approval by
+  amount and for a new payee:** a limit could only pass a payment or refuse it, and four
+  builders gave three answers to when they want to be asked. The owner can now set a
+  threshold (zero asks every time) and choose to be asked about an address they have not
+  approved. Such a payment is not sent: `pay` returns `Held(id)`, nothing is reserved and no
+  limit is charged, and `approve_hold` releases that one payment — checking every limit again
+  at that moment, so an approval never lets through what the policy would refuse — or
+  `decline_hold` drops it. Seven days, sixteen at once, four per agent. **A second approver**
+  — neither the owner nor an agent — may release a held payment to an approved payee, decline
+  one and pause; it cannot release a payment held for a new payee, approve a payee, change a
+  limit, touch an agent, withdraw or resume. **The three low findings left for this version
+  are closed:** entries the owner wrote once are given the network's longest lifetime on the
+  write that creates them and when used, and anyone can `bump` a quiet treasury (L1); an
+  escrow deadline further out than an entry can be kept alive is refused by name where v4
+  trapped (L2); the factory derives the treasury's address from `sha256(owner ‖ salt)`, so a
+  salt somebody else uses first lands elsewhere (L4). Error codes 1–17 mean what they meant;
+  18–23 are new. 118 treasury tests (v4's, ported, and the new ones) and 22 factory tests.
+  Two independent review passes before any deployment found no way to drain a treasury and
+  twelve smaller things, fixed or written down in `SECURITY.md` (sixth round) — among them
+  the root agent above, and a lifetime fix that passed its tests and would have done nothing
+  on mainnet, whose new entries start with more lifetime than the test ledger's.
+
 - **Added (the indexer reads what agents did themselves, and what treasuries refused)** — the
   usage numbers were built on the treasury's events, and two things the product is for publish
   none: an agent pays a service from its own account, after the treasury's `paid` handed it

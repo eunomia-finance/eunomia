@@ -39,15 +39,15 @@ evidence is in [`EVIDENCE-SOW2.md`](EVIDENCE-SOW2.md), the first in [`EVIDENCE.m
 
 | | Commitment | Evidence |
 | --- | --- | --- |
-| ⬜ | Treasury v5 and its factory on mainnet, beside the current factory, with the same deposit caps; tests in CI | |
+| 🟡 | Treasury v5 and its factory on mainnet, beside the current factory, with the same deposit caps; tests in CI | In the code: [`contracts/treasury_v5`](../contracts/treasury_v5/src/lib.rs) (118 tests) and [`contracts/treasury_factory_v5`](../contracts/treasury_factory_v5/src/lib.rs) (22 tests), run by [CI](https://github.com/eunomia-finance/eunomia/actions/workflows/ci.yml). What v5 does: [`DEPLOYMENT.md`](../DEPLOYMENT.md#treasury-v5--in-the-repository-not-deployed-yet). The mainnet contract ids go here |
 | ⬜ | A payment under the threshold passes without a prompt | |
 | ⬜ | A payment above the threshold is held, then approved once by the owner | |
 | ⬜ | A held payment is declined | |
 | ⬜ | The first payment to a new payee is held | |
 | ⬜ | A held payment is approved by the second approver, who can approve and pause but not withdraw or change limits | |
 | ⬜ | Two agents pay from one treasury, each under its own budget | |
-| ⬜ | The three low findings marked for the next version are closed in it: storage lifetime on write (L1), the escrow lifetime clamp (L2), the factory salt bound to the owner (L4) | |
-| ⬜ | Internal review of v5 before mainnet; findings and their status in [`SECURITY.md`](../SECURITY.md) | |
+| 🟡 | The three low findings marked for the next version are closed in it: storage lifetime on write (L1), the escrow lifetime clamp (L2), the factory salt bound to the owner (L4) | Closed in the v5 code, each with its test on mainnet's lifetimes; their rows in [`SECURITY.md`](../SECURITY.md) say so. Counted as done when v5 is deployed |
+| ✅ | Internal review of v5 before mainnet; findings and their status in [`SECURITY.md`](../SECURITY.md) | [`SECURITY.md`, sixth round](../SECURITY.md) (12 December 2026): two independent passes over the treasury and the factory, no path to drain a treasury, twelve findings — eight fixed in the same change, four documented |
 | ⬜ | Approval screens in the app and the approval flow in `eunomia-mcp` | |
 | 🟡 | A second RPC provider with automatic failover | In the code: [`web/src/lib/rpcFailover.ts`](../web/src/lib/rpcFailover.ts) (the app's `/api/rpc` and the relay), [`workers/chain-indexer/src/index.ts`](../workers/chain-indexer/src/index.ts) (the indexer). Reads move to the second provider when the first cannot serve; a `sendTransaction` is never sent through both. Tested with the first provider unreachable against mainnet: reads answered by the second (`x-rpc-upstream: 2`). Live once the second provider's key is set and the workers are deployed; the live check goes here |
 | 🟡 | Operator alerts pushed for the relay's fee-account floor and a stalled indexer | In the code: [`web/src/lib/watchdog.ts`](../web/src/lib/watchdog.ts), run every ten minutes by the app worker; it also reports an RPC provider that stops answering. What each message means: [`RUNBOOK.md`](RUNBOOK.md#operator-alerts). Live once the bot is set and the workers are deployed; the first delivered message and one drill go here |

@@ -28,7 +28,7 @@ shipped wasm, since a contract can claim any admin. The compliance verifier (ZK)
 ## Treasury v4 — what every treasury enforces
 
 Monthly budget, payee caps, task budgets and a deposit cap on top of the v3 policy gate.
-`cargo test -p treasury` → 91, `cargo test -p treasury_factory` → 12.
+`cargo test -p treasury` → 91, `cargo test -p treasury_factory` → 17.
 
 - **Monthly budget** — `set_monthly_limit`; agent-moved value per UTC calendar month
   (`month_of`: integer civil-from-days, no host call), charged at escrow commitment.
@@ -48,6 +48,50 @@ Monthly budget, payee caps, task budgets and a deposit cap on top of the v3 poli
 `14` ExceedsPayeeCap · `15` ExceedsMonthlyLimit · `16` ExceedsDepositCap · `17` PayeeOutsideTaskBudget.
 13 is skipped on purpose: it is the token contract's `TrustlineMissing`, and a failure inside
 the token surfaces with the token's own numbering.
+
+## Treasury v5 — in the repository, not deployed yet
+
+`contracts/treasury_v5` and `contracts/treasury_factory_v5`: the next treasury version and
+the factory that will stand beside the current one, with the same deposit caps. Nothing here
+changes a treasury that exists: v4 treasuries keep their code, their caps and their factory,
+and `contracts/treasury` stays as deployed. `cargo test -p treasury_v5` → 118 (v4's tests,
+ported, and the new ones), `cargo test -p treasury_factory_v5` → 22. Reviewed on 2026-12-12
+(`SECURITY.md`, sixth round) before any deployment.
+
+- **A budget per agent** — `set_budget(agent, valid_until, limit, payees)`, `revoke_budget`,
+  `revoke_all`, `agents`, `budget`. Up to 8 agents, each with its own cap, deadline and
+  (optional, ≤16) payee list; setting one again replaces only that agent's. `pay` and
+  `create_escrow` name the agent, and that agent signs. There is no "root agent" any more:
+  the constructor takes none, `set_agent` is gone, and the only key that spends without a
+  budget is the owner's (`Config.agent` is kept for the struct's shape and always equals the
+  admin). The owner pays through `pay` too, inside the treasury's limits.
+- **Approval by amount and for a new payee** — `set_approval(ask_enabled, ask_above,
+  ask_new_payee)`. A payment that passes every limit but is above the threshold, or goes to an
+  address the owner has not approved, is not sent: `pay` returns `Held(id)` and records it.
+  Nothing is reserved and no limit is charged until it is released. `approve_hold(by, id,
+  add_payee)` releases that one payment, checking every limit again at that moment and
+  charging the budget of the agent that asked; `decline_hold(by, id)` drops it. A hold lasts
+  seven days; at most 16 wait at once, 4 per agent. What the policy refuses is refused,
+  never held. The owner's own payment is never held.
+- **A second approver** — `set_approver` / `clear_approver`; neither the owner nor an agent.
+  It may release a held payment to a payee the owner approved, decline one, and pause
+  (`pause_by`). It cannot release a payment that was held for a new payee, pay an unapproved
+  address, approve a payee, change a limit, touch an agent, withdraw or resume.
+- **Lifetimes** — approved payees, payee caps and task totals are extended to the network's
+  maximum when written and when used (review L1), and anyone can `bump` a quiet treasury —
+  its own entry, and up to 16 payees and 16 escrows a call — to that maximum. An
+  escrow whose deadline is further out than the network keeps an entry alive is refused
+  (`#12`) where v4 trapped (L2).
+- **The factory** — `Setup` carries the budgets, the approval settings and the approver; the
+  treasury's address is derived from `sha256(owner ‖ salt)`, so a salt someone else uses first
+  lands elsewhere (L4), and `treasury_address(owner, salt)` says where a treasury will be.
+- **Events** — `paid` keeps its value `(payee, amount)` and adds the agent as a third topic;
+  new: `held`, `approved`, `declined`, `approval`, `approver`. Every budget publishes `session`
+  and `budget` (v4: `session` for a Leash, `budget` for a task budget only); `revoked` carries
+  the agent when one budget is taken away and nothing when all are.
+
+New error codes: `18` HoldNotFound · `19` TooManyHolds · `20` NotAuthorized ·
+`21` NoActiveBudget · `22` TooManyAgents · `23` HoldExpired. `1`–`17` mean what they meant.
 
 ## The app and its relay — Cloudflare
 
@@ -131,8 +175,17 @@ RPC events for the registry (`regd`) and every known treasury (`paid`, `session`
 each row labelled `mainnet`. A stored cursor continues where the last run stopped — the RPC
 keeps only ~7 days of events.
 
-- Weekly numbers: `select * from chain_weekly;` (new treasuries, sessions, payments, paying
-  treasuries, repeat treasuries = paid on 2+ distinct days).
+- **What events do not carry (2026-12-12, migration `0009_agent_payments`).** An agent pays a
+  service from its own account, after the treasury's `paid` handed it the money, and a payment
+  the contract refuses is a failed transaction with no events. After the events, each run reads
+  the accounts of the agents authorised in the last 45 days from Horizon (`src/agents.ts`,
+  up to 20 a run, the ones read longest ago first) and stores `spent` (agent → service),
+  `swept` (agent → its treasury) and `refused` (a failed `pay` on its treasury, with the payee
+  and amount it asked for) in the same table, with the agent and the asset. Until the
+  migration is applied the step says so in the log and the events are stored as before.
+- Weekly numbers: `select * from chain_weekly;` — new treasuries, sessions, treasury payments,
+  paying treasuries, repeat treasuries (a treasury payment or an agent's own payment on 2+
+  distinct days), agent payments, refusals, team treasuries (2+ agents that each paid).
 - It answers `GET /status` (when it last wrote, and the chain head it saw) to the app worker's
   service binding only; the app's watchdog raises an alert after three missed runs. Deploy the
   indexer before the app: the app's binding names this worker.

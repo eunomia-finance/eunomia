@@ -115,10 +115,10 @@ treasury.** Its IDs restart at H1/M1/L1; the commits name them as "review M1" an
 | M3 | Medium | The relay admitted any auth entry, including delegates and ones authorising as the relay key | ✅ Fixed 2026-10-21 — address credentials only, never the relay's own |
 | M4 | Medium | `call_service` could be pointed at private and loopback hosts (SSRF) | ✅ Fixed 2026-10-21 (https public hosts only, no redirects); rechecked at connect time 2026-10-23 |
 | M5 | Medium | The network was chosen by editing a file, and the demo agent key could ship in a mainnet bundle | ✅ Fixed 2026-10-23 — the build chooses the network; since 2026-10-24 there is only mainnet and the demo is gone |
-| L1 | Low | `Payee`, `PayeeCap` and `TaskSpent` are never TTL-extended after a write | 🟡 Accepted for the beta — since protocol 23 an archived entry in a call's footprint is restored by that call, for a fee, so nothing is lost or stuck. `extend_ttl` on write and a public `bump()` go into the next treasury version |
-| L2 | Low | `create_escrow` extends the entry's TTL to `MAX_TTL_LEDGERS`, which can exceed the network maximum: an escrow about six months out traps (refused, nothing lost) | 🟡 Open for the next treasury version (clamp to `max_ttl()`). Neither the app nor `eunomia-mcp` creates escrows |
+| L1 | Low | `Payee`, `PayeeCap` and `TaskSpent` are never TTL-extended after a write | 🟡 Accepted for the beta — since protocol 23 an archived entry in a call's footprint is restored by that call, for a fee, so nothing is lost or stuck. `extend_ttl` on write and a public `bump()` go into the next treasury version — closed in v5 (`contracts/treasury_v5`, in the repository, not deployed yet; see the sixth round, S7 and S8). v4 treasuries stay as they are |
+| L2 | Low | `create_escrow` extends the entry's TTL to `MAX_TTL_LEDGERS`, which can exceed the network maximum: an escrow about six months out traps (refused, nothing lost) | 🟡 Open in v4. Closed in v5 (not deployed yet): no lifetime is asked for beyond `max_ttl()`, and a deadline further out than the network keeps an entry alive is refused by name (`#12`). Neither the app nor `eunomia-mcp` creates escrows |
 | L3 | Low | The deposit cap bounds the balance, not deposits: anyone can transfer tokens in directly and push the owner's `deposit` over the cap | 🟡 Documented below; the owner makes room with `admin_withdraw` |
-| L4 | Low | The factory salt is not bound to the owner: someone who sees a salt first can take that treasury address | 🟡 Open for the next factory (`sha256(owner ‖ salt)`). Refusal only — the victim's `create` aborts as a whole, nothing was funded in advance, a new salt works |
+| L4 | Low | The factory salt is not bound to the owner: someone who sees a salt first can take that treasury address | 🟡 Open in the v4.1 factory. Closed in the v5 factory (not deployed yet): the deploy salt is `sha256(owner ‖ salt)`, so a salt someone else uses lands elsewhere. Refusal only — the victim's `create` aborts as a whole, nothing was funded in advance, a new salt works |
 | L5 | Low | A mainnet relay admitted testnet-era treasury hashes | ✅ Fixed 2026-10-21 |
 | L6 | Low | The reputation gate trusts an admin-chosen oracle; a farmed score admits a non-whitelisted payee | 🟡 Same as M4 above: the gate is off unless the owner turns it on, and the mainnet app does not offer it |
 | L7 | Low | The agent credential's `0600` applied only at creation; `init`'s client config (which carries `EUNOMIA_RPC_URL`) and its `.bak` were world-readable | ✅ Fixed 2026-10-24 — chmod `0600` after every write. Windows ignores POSIX modes; the profile ACL protects the files there |
@@ -152,7 +152,35 @@ wallet code, and what a fee bump with inflated declared resources really costs (
 the per-transaction cap and the daily budget either way). Until an independent audit, the
 beta's deposit caps stay.
 
+A sixth round (agent-assisted, **2026-12-12**) read the next treasury version before any of it
+is deployed: `contracts/treasury_v5` and `contracts/treasury_factory_v5`, against v4 and v4.1
+as the baseline. Two independent passes, one on who can make money leave and how much, one on
+state, storage lifetimes, accounting and the factory. **No path to drain a treasury, no way for
+the approver to pay an address the owner never approved, no hold that can be released twice,
+no counter charged twice or under the wrong key.** What it found was fixed in the same change,
+before the code was ever deployed; the IDs are this round's own.
+
+| ID | Severity | Finding | Status |
+|----|----------|---------|--------|
+| S1 | Medium | v4's "root agent" had come along into v5: a second key that spends with no budget, pays beside every agent, and that `revoke_all` did not stop. Harmless while it is the owner (as the factory sets it), a standing unbudgeted spender the moment it is anything else | ✅ Fixed — v5 has no root agent. The constructor takes none, `set_agent` is gone, and the only key that spends without a budget is the owner's own |
+| S2 | Medium | The approval threshold is per payment, not cumulative: an agent can make several payments just under it and none is held | ℹ️ By design, documented where the setting is and pinned by a test. What bounds a run of small payments is what always did: the agent's budget, the daily and monthly limits, the payee caps |
+| S3 | Low | The approver's "approved payees only" rule looked at the payee as it is at release. A payment held because its payee was new could be released by the approver once that address had become acceptable some other way — a reputation score rising, the owner approving it later | ✅ Fixed — a payment held for a new payee is the owner's to release, whatever has happened to the address since |
+| S4 | Low | With the reputation gate on, a payee below the threshold (#5) is held rather than refused when the owner has asked to be asked about new payees | ℹ️ Intended, now said in the code and pinned by a test: an address the treasury does not accept is the owner's question, and only the owner can release it. The gate is off on mainnet |
+| S5 | Low | Holds outlived the removal of their agent when its budget had run out and it was dropped from the list; giving the same key a budget again brought the old questions back | ✅ Fixed — an agent that is dropped takes its held payments with it, as a revoked one always did |
+| S6 | Low | Nothing stopped the approver from also being an agent (or the owner) | ✅ Fixed — refused in both directions: an agent cannot be made approver, the approver cannot be given a budget |
+| S7 | Low | The L1 fix extended an entry "when less than eight weeks are left". On mainnet a new entry is born with about 120 days, so the write that creates it extended nothing; the tests passed because the SDK's test ledger has other lifetimes | ✅ Fixed — the threshold is measured down from the maximum, so the first write extends, and the lifetime tests run on mainnet's numbers |
+| S8 | Low | `bump` took the treasury's own entry to a month, not to the maximum its description promised; and its largest call sat at the edge of what one transaction may read | ✅ Fixed — the instance goes to the maximum; at most 16 payees and 16 escrows a call |
+| S9 | Info | Anyone can send tokens to the address a treasury will have (`treasury_address` makes it public), and they count toward the deposit cap: a `create` that funds up to the cap can be made to fail, and succeeds with less | 🟡 The same family as L3 below. The app is to fund `cap − balance`; open until the v5 setup flow exists |
+| S10 | Info | Event shapes beyond `paid`: `revoked` carries the agent when one budget is taken and nothing when all are; `session` and `budget` are published for every budget | ℹ️ Documented in `DEPLOYMENT.md`; the indexer reads both shapes |
+| S11 | Info | Lifetimes are granted in ledgers and deadlines are in seconds; five seconds a ledger is assumed | ℹ️ Said in the code. The margin is a week; `bump` extends an escrow that is far out |
+| S12 | Info | An archived budget or hold entry has to be restored before `revoke_all` can remove it — one more step on the incident path | 🟡 To be exercised on mainnet with the v5 deployment, before the pilot |
+
 ## Known limitations (honest scope)
+
+- **Asking by amount is asking about one payment** (sixth round, S2; v5). The threshold holds
+  a payment above it; it does not add payments up. An agent that wants to stay under it can
+  split what it buys, and each piece goes through — inside its budget, the daily and monthly
+  limits and the payee caps, which are the bounds on what an agent can move in total.
 
 - **Contracts are immutable — deliberately.** M2 shipped the lifecycle (pause/resume,
   admin withdraw, limit updates, agent rotation, revocable agent sessions) but **no

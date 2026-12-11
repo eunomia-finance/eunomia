@@ -1715,7 +1715,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "treasury_factory_v5"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
 name = "treasury_registry"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
+name = "treasury_v5"
 version = "0.1.0"
 dependencies = [
  "soroban-sdk",
