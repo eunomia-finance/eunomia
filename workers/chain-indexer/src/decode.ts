@@ -52,6 +52,11 @@ export const TREASURY_KINDS = [
   "monthly",
   "payee_cap",
   "budget",
+  // v5: a payment held for approval, released, declined. Twenty kinds is every topic slot
+  // one getEvents request has (index.ts `filters`); the next one needs a second request.
+  "held",
+  "approved",
+  "declined",
 ] as const;
 
 const decode = (b64: string): unknown => scValToNative(xdr.ScVal.fromXDR(b64, "base64"));
@@ -76,7 +81,10 @@ export function toRegistration(e: RpcEvent, network: string): Registration | nul
  *  the event is about and, where present, the second is the amount — except `session`
  *  (agent, valid_until, limit) and `limits` (daily, per_task), and the v4 events, which put
  *  their address in the second topic: `deposit` (from) -> amount, `payee_cap` (payee) -> cap,
- *  `budget` (agent) -> (valid_until, limit, payees), and `monthly` -> limit. */
+ *  `budget` (agent) -> (valid_until, limit, payees), and `monthly` -> limit. The v5 events
+ *  fit the general rule: `held` (id, agent) -> (payee, amount, new_payee), `approved` (id) ->
+ *  (by, add_payee), `declined` (id) -> by; v5's `paid` adds the agent as a third topic and
+ *  keeps its value. */
 export function toEventRow(e: RpcEvent, network: string): EventRow {
   const kind = String(decode(e.topic[0]));
   const value = decode(e.value);
@@ -104,7 +112,11 @@ export function toEventRow(e: RpcEvent, network: string): EventRow {
       amount = str(tuple[1]); // the budget's cap
       break;
     case "paused":
+      break;
     case "revoked":
+      // v5 names the agent whose budget was taken away; v4 (one Leash) and v5's
+      // revoke-everything carry nothing.
+      counterparty = typeof tuple[0] === "string" ? tuple[0] : null;
       break;
     default:
       counterparty = str(tuple[0]);

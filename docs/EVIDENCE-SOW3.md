@@ -65,7 +65,7 @@ evidence is in [`EVIDENCE-SOW2.md`](EVIDENCE-SOW2.md), the first in [`EVIDENCE.m
 | | Commitment | Evidence |
 | --- | --- | --- |
 | ⬜ | Public usage page fed by the on-chain indexer: treasuries, payments, refusals recorded on chain, repeat use | |
-| ⬜ | The indexer counts the agents' own payments, so repeat use is read from the chain and not by hand | |
+| 🟡 | The indexer counts the agents' own payments, so repeat use is read from the chain and not by hand | In the code: [`workers/chain-indexer/src/agents.ts`](../workers/chain-indexer/src/agents.ts) reads each agent's account from Horizon and stores what it paid a service (`spent`), what it returned (`swept`) and what its treasury refused (`refused`); [`0009_agent_payments.sql`](../supabase/migrations/0009_agent_payments.sql) counts repeat use from a treasury payment or an agent's own payment. Checked against one builder's first session on mainnet. The first week's numbers from the live indexer go here |
 | ⬜ | Pilot: one team treasury and ten new outside treasuries on mainnet, each with one completed usage scenario and its tx links | |
 | ⬜ | Weekly numbers from the indexer (targets: at least five treasuries paying on more than one day; one team treasury with two or more agents paying) | |
 | ⬜ | One pilot user's first session, screen-recorded with their consent | |

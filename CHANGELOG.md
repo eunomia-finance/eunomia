@@ -7,6 +7,24 @@ deployed addresses and on-chain proofs in [`DEPLOYMENT.md`](DEPLOYMENT.md).
 
 ## [Unreleased]
 
+- **Added (the indexer reads what agents did themselves, and what treasuries refused)** — the
+  usage numbers were built on the treasury's events, and two things the product is for publish
+  none: an agent pays a service from its own account, after the treasury's `paid` handed it
+  the money, and a refused payment is a failed transaction. Repeat use was undercounted for
+  the same reason — a float taken one day and spent the next is one treasury payment and two
+  days of use — so the week of 23 November read 2 repeat treasuries where the chain showed 4,
+  and the figure was counted by hand. After the events, each indexer run now reads the
+  accounts of the agents authorised in the last 45 days from Horizon
+  (`workers/chain-indexer/src/agents.ts`) and stores three more kinds beside them: `spent`
+  (agent → service), `swept` (agent → its treasury) and `refused` (a failed `pay` on its
+  treasury, with the payee and amount it asked for — the same shape in v4 and v5). Checked
+  against one builder's first session on mainnet: two payments, two returns and the refusal
+  come out as they happened. Migration `0009_agent_payments` adds the agent and asset
+  columns, the per-agent cursor, and `chain_weekly` columns for agent payments, refusals and
+  team treasuries; repeat treasuries now count a treasury payment or an agent's own payment
+  on two or more days. Until it is applied the step says so in the log and steps aside. The
+  indexer also keeps the v5 events `held`, `approved` and `declined`.
+
 - **Added (a second RPC provider, and an alarm that reaches the operator)** — the first two
   mainnet-readiness gates of the third Instawards sprint. **One provider was a single point of
   failure:** the page, the relay and the indexer all read Stellar through it, so its outage or

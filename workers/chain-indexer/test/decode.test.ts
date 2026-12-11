@@ -93,6 +93,42 @@ describe("toEventRow", () => {
     });
   });
 
+  describe("v5", () => {
+    const AGENT = "GCB32DDRIOE24JJ66IYB2V44UAYYPRA4UIPGQKM2OINHDK2NPW365XTA";
+    const u64 = (n: bigint) => b64(nativeToScVal(n, { type: "u64" }));
+
+    it("paid: the agent is a third topic, the value is what it was", () => {
+      const value = xdr.ScVal.scvVec([addr(OWNER), i128(50_000_000n)]);
+      const row = toEventRow(event([sym("paid"), u64(7n), b64(addr(AGENT))], value), "mainnet");
+      expect(row).toMatchObject({ kind: "paid", counterparty: OWNER, amount: "50000000" });
+    });
+
+    it("held: (held, id, agent) -> (payee, amount, new_payee)", () => {
+      const value = xdr.ScVal.scvVec([addr(OWNER), i128(21_000_000n), xdr.ScVal.scvBool(true)]);
+      const row = toEventRow(event([sym("held"), u64(0n), b64(addr(AGENT))], value), "mainnet");
+      expect(row).toMatchObject({ kind: "held", counterparty: OWNER, amount: "21000000" });
+    });
+
+    it("approved and declined keep who answered", () => {
+      const approved = xdr.ScVal.scvVec([addr(OWNER), xdr.ScVal.scvBool(false)]);
+      expect(toEventRow(event([sym("approved"), u64(0n)], approved), "mainnet")).toMatchObject({
+        kind: "approved",
+        counterparty: OWNER,
+        amount: null,
+      });
+      expect(toEventRow(event([sym("declined"), u64(0n)], addr(OWNER)), "mainnet")).toMatchObject({
+        kind: "declined",
+        counterparty: OWNER,
+        amount: null,
+      });
+    });
+
+    it("revoked: names the agent when one budget was taken, nothing otherwise", () => {
+      expect(toEventRow(event([sym("revoked")], addr(AGENT)), "mainnet")).toMatchObject({ kind: "revoked", counterparty: AGENT });
+      expect(toEventRow(event([sym("revoked")], xdr.ScVal.scvVoid()), "mainnet")).toMatchObject({ kind: "revoked", counterparty: null });
+    });
+  });
+
   it("paused: no counterparty, no amount", () => {
     expect(toEventRow(event([sym("paused")], xdr.ScVal.scvBool(true)), "mainnet")).toMatchObject({
       kind: "paused",

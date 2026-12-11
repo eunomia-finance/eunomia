@@ -2,6 +2,10 @@
 // known treasury and write them to Supabase (migration 0006). The RPC keeps ~7 days of
 // events, so a stored cursor makes each run continue exactly where the previous one stopped.
 // Measures what the app log cannot: payments agents make through eunomia-mcp.
+//
+// Events are not the whole story: what an agent buys from its own account, and a payment the
+// treasury refuses, publish none. Those are read from Horizon after the events (agents.ts,
+// migration 0009).
 import {
   TREASURY_KINDS,
   symbolTopic,
@@ -10,9 +14,21 @@ import {
   type EventRow,
   type RpcEvent,
 } from "./decode";
+import { agentScopes, dueAgents, fetchAgentOps, toAgentRows, type AgentRow, type HorizonOp } from "./agents";
+
+/** How far back a `session` event still makes its agent one to follow. A Leash lasts 30 days
+ *  by default; past this the account is read no more (its rows stay). */
+const AGENT_WINDOW_DAYS = 45;
+/** Agents read per run: each is one request to Horizon, and a Worker invocation has a budget
+ *  of outgoing requests. The ones read longest ago go first, so a larger set is covered over
+ *  consecutive runs. */
+const AGENTS_PER_RUN = 20;
+const HORIZON = "https://horizon.stellar.org";
 
 export interface Env {
   NETWORK: string; // "mainnet" — the label stored with every row
+  /** Horizon, for what agents did from their own accounts; defaults to the public mainnet one */
+  HORIZON_URL?: string;
   RPC_URL: string;
   /** a second provider, asked when the first cannot serve a call; optional (secret) */
   RPC_URL_2?: string;
@@ -74,8 +90,8 @@ export async function rpc<T>(
 }
 
 /** Topic filters: the registry's `regd`, and treasury topics from any contract (narrowed to
- *  known treasuries afterwards). RPC allows 5 filters of 5 topic patterns each — with the v4
- *  kinds that is every slot; a further kind needs a second request. */
+ *  known treasuries afterwards). RPC allows 5 filters of 5 topic patterns each — with the
+ *  twenty kinds of v4 and v5 that is every slot; a further kind needs a second request. */
 function filters(env: Env) {
   const any = (names: readonly string[]) => names.map((n) => [symbolTopic(n), "**"]);
   const kinds = [...TREASURY_KINDS];
@@ -180,6 +196,73 @@ export async function run(env: Env): Promise<{ pages: number; registrations: num
   return { pages: pages + 1, registrations, events: stored };
 }
 
+/** Read what the agents did from their own accounts since the last run — payments to
+ *  services, money returned, payments the treasury refused (see agents.ts) — and store it
+ *  beside the events. Which accounts are agents comes from the `session` rows already stored.
+ *
+ *  Everything is written in two requests at the end, rows first and cursors after: a run that
+ *  dies in between reads the same operations again next time and writes the same ids. */
+export async function runAgents(
+  env: Env,
+  fetchFn: typeof fetch = fetch,
+  nowMs: number = Date.now(),
+): Promise<{ agents: number; rows: number }> {
+  const since = new Date(nowMs - AGENT_WINDOW_DAYS * 86_400_000).toISOString();
+  const sessions = (await (
+    await db(
+      env,
+      `chain_events?network=eq.${env.NETWORK}&kind=eq.session&closed_at=gte.${encodeURIComponent(since)}` +
+        "&select=contract_id,counterparty,closed_at&order=closed_at.asc&limit=5000",
+    )
+  ).json()) as { contract_id: string; counterparty: string | null; closed_at: string }[];
+  const scopes = agentScopes(sessions);
+  if (scopes.length === 0) return { agents: 0, rows: 0 };
+
+  let stored: { agent: string; cursor: string | null; updated_at: string }[];
+  try {
+    stored = (await (
+      await db(env, `chain_agent_cursor?network=eq.${env.NETWORK}&select=agent,cursor,updated_at`)
+    ).json()) as typeof stored;
+  } catch (err: unknown) {
+    // The one failure that is expected once: this code deployed before migration 0009 gave
+    // it somewhere to write. The events were stored as always; say so and wait.
+    if (String(err).includes(": 404 ")) {
+      console.error(JSON.stringify({ ok: false, agents: "not indexed: migration 0009 (chain_agent_cursor) is not applied" }));
+      return { agents: 0, rows: 0 };
+    }
+    throw err;
+  }
+  const cursors = new Map(stored.map((c) => [c.agent, c]));
+
+  const horizon = (env.HORIZON_URL ?? "").trim() || HORIZON;
+  const rows: AgentRow[] = [];
+  const moved: { network: string; agent: string; cursor: string | null; updated_at: string }[] = [];
+  const due = dueAgents(scopes, cursors, AGENTS_PER_RUN);
+  for (const scope of due) {
+    const cursor = cursors.get(scope.agent)?.cursor ?? null;
+    let ops: HorizonOp[];
+    try {
+      ops = await fetchAgentOps(horizon, scope.agent, cursor, fetchFn);
+    } catch (err: unknown) {
+      // One account Horizon would not give up must not cost the others their turn; it is
+      // read again next run from the same cursor.
+      console.error(JSON.stringify({ ok: false, agent: scope.agent, error: String(err) }));
+      continue;
+    }
+    for (const op of ops) rows.push(...toAgentRows(op, scope, env.NETWORK));
+    moved.push({
+      network: env.NETWORK,
+      agent: scope.agent,
+      cursor: ops.length > 0 ? ops[ops.length - 1].paging_token : cursor,
+      updated_at: new Date(nowMs).toISOString(),
+    });
+  }
+
+  await upsert(env, "chain_events", rows, "network,id");
+  await upsert(env, "chain_agent_cursor", moved, "network,agent", false);
+  return { agents: due.length, rows: rows.length };
+}
+
 /** How far the indexer has got: when it last wrote, and the chain head it saw then. */
 export async function status(env: Env): Promise<{ updatedAt: string | null; lastLedger: number | null }> {
   const res = await db(env, `chain_cursor?network=eq.${env.NETWORK}&select=updated_at,last_ledger`);
@@ -205,7 +288,11 @@ export default {
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext) {
     // Log, then rethrow: a failed run must show as a failed cron invocation, not a quiet one.
     ctx.waitUntil(
-      run(env).then(
+      // Events first, then what the agents did from their own accounts: the second reads the
+      // `session` rows the first has just stored.
+      run(env)
+        .then(async (events) => ({ ...events, ...(await runAgents(env)) }))
+        .then(
         (r) => console.log(JSON.stringify({ ok: true, network: env.NETWORK, ...r })),
         (err: unknown) => {
           console.error(JSON.stringify({ ok: false, network: env.NETWORK, error: String(err) }));
