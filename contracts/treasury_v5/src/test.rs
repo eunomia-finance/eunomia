@@ -543,7 +543,8 @@ fn escrow_unknown_id_not_found() {
     );
 }
 
-/// The daily limit gates `release_escrow` at the real moment of outflow (path #4).
+/// The daily limit is charged when an escrow is committed, not when it is released: a
+/// commitment the day cannot hold is refused at `create_escrow`, and release charges nothing.
 #[test]
 fn escrow_commitment_respects_the_daily_limit() {
     let env = Env::default();

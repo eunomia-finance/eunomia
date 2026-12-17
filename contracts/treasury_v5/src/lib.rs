@@ -82,7 +82,9 @@ pub struct Config {
     pub agent: Address,
     /// SEP-41 / SAC token the treasury holds and spends (e.g. USDC).
     pub token: Address,
-    /// Max total spend allowed inside any rolling 24-hour window, across every agent.
+    /// Max total spend allowed inside any rolling 24-hour window, across every agent. A
+    /// payment counts for 24 to 25 hours: never less than the day, sometimes up to an hour
+    /// more.
     pub daily_limit: i128,
     /// Max spend allowed in a SINGLE payment (a per-PAYMENT cap, checked per call).
     /// `TaskSpent` accumulates spend per `task_id` for attribution only — it is NOT
@@ -230,8 +232,11 @@ const LEDGERS_PER_WEEK: u32 = 120_960;
 // once already extended).
 const INSTANCE_TTL_THRESHOLD: u32 = LEDGERS_PER_WEEK; // extend once < ~1 week of TTL remains…
 const INSTANCE_TTL_EXTEND_TO: u32 = 4 * LEDGERS_PER_WEEK; // …back up to ~1 month
-// Month buckets (total and per payee) must outlive the month they count. Every write bumps
-// them to ~4 months, so a bucket that is still being read can never have been archived.
+// Month buckets (total and per payee) must outlive the month they count. Each write asks
+// for ~4 months. On mainnet a new entry is already born with about that much (the network's
+// minimum lifetime, ~120 days), so there the request changes nothing and the guarantee is
+// the network's own: a bucket lives at least ~120 days from its first write, and it is read
+// for at most 31. On a network with a shorter minimum the extension is what keeps it.
 const MONTH_TTL_THRESHOLD: u32 = 8 * LEDGERS_PER_WEEK;
 const MONTH_TTL_EXTEND_TO: u32 = 17 * LEDGERS_PER_WEEK;
 /// Entries the owner wrote once and may not touch for months — an approved payee, its cap, a
@@ -604,11 +609,13 @@ impl Treasury {
         if role != Role::Admin && (add_payee || hold.new_payee || by == hold.agent) {
             return Err(Error::NotAuthorized);
         }
-        // The payee set is the owner's alone: the approver can never send money anywhere
-        // the owner has not approved — and a payee the owner has removed since the payment
-        // was asked for is not approved any more.
-        let accepted = Self::payee_allowed(&env, &hold.to).is_ok();
-        if !accepted && role != Role::Admin {
+        // The payee set is the owner's alone: the approver releases only to an address on the
+        // owner's own list. An address the reputation gate would admit is not on that list —
+        // the gate answers for an agent's payment, not for the approver's signature — and a
+        // payee the owner has removed since the payment was asked for is not approved any
+        // more. Nothing here asks the reputation registry, so a registry that stops answering
+        // cannot stand between the owner and a release (sixth review, S13).
+        if role != Role::Admin && !Self::is_payee(env.clone(), hold.to.clone()) {
             return Err(Error::NotAuthorized);
         }
 
@@ -656,7 +663,9 @@ impl Treasury {
     }
 
     /// The payments waiting for an answer (ids, who asked, until when). May still list a
-    /// hold whose time has passed; it is cleared when the next one is opened or declined.
+    /// hold whose time has passed: it leaves the list when the next payment is held, when it
+    /// is declined, or when its agent's budget is revoked. Compare `expires` with the ledger
+    /// time before offering one for release.
     pub fn holds(env: Env) -> Vec<HoldRef> {
         env.storage()
             .instance()
@@ -1520,6 +1529,12 @@ impl Treasury {
         );
         store.extend_ttl(&total, MONTH_TTL_THRESHOLD, MONTH_TTL_EXTEND_TO);
         store.extend_ttl(&per_payee, MONTH_TTL_THRESHOLD, MONTH_TTL_EXTEND_TO);
+        // A payee's cap is kept alive by the payments it governs, like the approval beside it
+        // (L1): a cap written once and never touched again must not be the entry that lapses.
+        let cap = DataKey::PayeeCap(to.clone());
+        if store.has(&cap) {
+            Self::keep(env, &cap);
+        }
     }
 
     /// Whether a policy is one the whole system can honour — the single gate used by both

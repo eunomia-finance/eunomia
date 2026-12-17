@@ -174,6 +174,15 @@ before the code was ever deployed; the IDs are this round's own.
 | S10 | Info | Event shapes beyond `paid`: `revoked` carries the agent when one budget is taken and nothing when all are; `session` and `budget` are published for every budget | ℹ️ Documented in `DEPLOYMENT.md`; the indexer reads both shapes |
 | S11 | Info | Lifetimes are granted in ledgers and deadlines are in seconds; five seconds a ledger is assumed | ℹ️ Said in the code. The margin is a week; `bump` extends an escrow that is far out |
 | S12 | Info | An archived budget or hold entry has to be restored before `revoke_all` can remove it — one more step on the incident path | 🟡 To be exercised on mainnet with the v5 deployment, before the pilot |
+| S13 | Medium | Found on 18 December while the review package was written: `approve_hold` asked "does the treasury accept this payee", which with the reputation gate on includes an address only the registry admits. So the approver could release an over-threshold payment to an address the owner never approved, against this round's own summary; and because the question went to the registry, a registry that stopped answering blocked a release even for the owner. The gate is off on mainnet and v5 was not deployed | ✅ Fixed before deployment — a release by the approver requires the address on the owner's own list, and a release asks the registry nothing. `the_approver_does_not_release_to_an_address_only_the_gate_admits`, `a_registry_that_stops_answering_cannot_block_a_release` |
+| S14 | Low | L1 promised that a payee's cap is kept alive "when written and when used"; it was kept when written and by `bump`, not by the payments it governs | ✅ Fixed — a settled payment extends the cap beside the approval. `a_cap_is_kept_alive_by_the_payments_it_governs` |
+| S15 | Low | The v5 factory never extended its own entry, skipped a negative `fund` without refusing it, and dropped a threshold given with both questions off instead of letting the treasury judge it | ✅ Fixed — `create` keeps the factory alive, refuses a negative `fund`, passes the threshold on. `a_creation_keeps_the_factory_alive`, `a_negative_fund_is_refused`, `a_negative_threshold_is_judged_even_with_the_questions_off` |
+
+The package written for an outside reviewer is [`docs/REVIEW-PACKAGE-V5.md`](docs/REVIEW-PACKAGE-V5.md):
+scope, roles, every money path with its checks in order, forty invariants each tied to the
+function that enforces it and the test that exercises it, the threat model, storage and
+lifetimes, errors and events, and the known limitations. Writing it against the code rather
+than against these notes is what found S13 to S15.
 
 ## Known limitations (honest scope)
 

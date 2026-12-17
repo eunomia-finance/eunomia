@@ -52,11 +52,16 @@ the token surfaces with the token's own numbering.
 ## Treasury v5 — in the repository, not deployed yet
 
 `contracts/treasury_v5` and `contracts/treasury_factory_v5`: the next treasury version and
-the factory that will stand beside the current one, with the same deposit caps. Nothing here
-changes a treasury that exists: v4 treasuries keep their code, their caps and their factory,
-and `contracts/treasury` stays as deployed. `cargo test -p treasury_v5` → 118 (v4's tests,
-ported, and the new ones), `cargo test -p treasury_factory_v5` → 22. Reviewed on 2026-12-12
-(`SECURITY.md`, sixth round) before any deployment.
+the factory that will stand beside the current one. The factory takes its deposit caps when
+it is deployed; it will be given the caps the current one has, and `deposit_cap(token)` is
+how anyone checks that. Nothing here changes a treasury that exists: v4 treasuries keep their
+code, their caps and their factory, and `contracts/treasury` stays as deployed.
+`cargo test -p treasury_v5` → 124 (v4's tests, ported, and the new ones),
+`cargo test -p treasury_factory_v5` → 25. Reviewed on 2026-12-12 and again on 2026-12-18
+while the package for an outside reviewer was written
+([`docs/REVIEW-PACKAGE-V5.md`](docs/REVIEW-PACKAGE-V5.md); `SECURITY.md`, sixth round), before
+any deployment. The treasury code the factory pins:
+`3833fe3a4a6d781d688bffe2f0433ce862922af53dabbd5470b62348b174af67`.
 
 - **A budget per agent** — `set_budget(agent, valid_until, limit, payees)`, `revoke_budget`,
   `revoke_all`, `agents`, `budget`. Up to 8 agents, each with its own cap, deadline and
@@ -74,8 +79,8 @@ ported, and the new ones), `cargo test -p treasury_factory_v5` → 22. Reviewed 
   seven days; at most 16 wait at once, 4 per agent. What the policy refuses is refused,
   never held. The owner's own payment is never held.
 - **A second approver** — `set_approver` / `clear_approver`; neither the owner nor an agent.
-  It may release a held payment to a payee the owner approved, decline one, and pause
-  (`pause_by`). It cannot release a payment that was held for a new payee, pay an unapproved
+  It may release a held payment to a payee on the owner's own list (an address only the
+  reputation gate admits is not on it), decline one, and pause (`pause_by`). It cannot release a payment that was held for a new payee, pay an unapproved
   address, approve a payee, change a limit, touch an agent, withdraw or resume.
 - **Lifetimes** — approved payees, payee caps and task totals are extended to the network's
   maximum when written and when used (review L1), and anyone can `bump` a quiet treasury —

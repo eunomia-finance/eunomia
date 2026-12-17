@@ -1315,3 +1315,132 @@ fn a_long_budget_does_not_trap() {
     w.client.pay(&a, &1, &p, &10);
     assert_eq!(ttl(&w, &DataKey::Budget(a.clone())), max);
 }
+
+// ---- found while the review package was written (sixth review, S13–S15) -------------------
+
+/// The approver's list is the owner's list. An address the reputation gate admits is good
+/// enough for an agent's payment, but it is not an address the owner approved — so a payment
+/// to it that was held for its amount is the owner's to release, not the approver's.
+#[test]
+fn the_approver_does_not_release_to_an_address_only_the_gate_admits() {
+    let env = Env::default();
+    let w = world(&env);
+    let a = agent(&w, 500);
+    let second = Address::generate(&env);
+    w.client.set_approver(&second);
+    let registry = env.register(MockReputation, ());
+    let scores = MockReputationClient::new(&env, &registry);
+    w.client.set_reputation_policy(&registry, &50);
+    let reputable = Address::generate(&env);
+    scores.set_score(&reputable, &90);
+    w.client.set_approval(&true, &50, &false);
+
+    // Under the threshold the gate is enough: paid without a question.
+    assert_eq!(w.client.pay(&a, &1, &reputable, &40), Payment::Paid);
+    // Over it the payment waits — and it is not the approver's to answer.
+    assert_eq!(w.client.pay(&a, &1, &reputable, &80), Payment::Held(0));
+    assert!(!w.client.get_hold(&0).unwrap().new_payee);
+    assert_eq!(
+        w.client.try_approve_hold(&second, &0, &false),
+        Err(Ok(Error::NotAuthorized))
+    );
+    w.client.approve_hold(&w.admin, &0, &false);
+    assert_eq!(w.token.balance(&reputable), 120);
+}
+
+/// A release asks the reputation registry nothing. One that stops answering after a payment
+/// was held cannot keep the approver from releasing to an approved payee, nor the owner from
+/// releasing to anyone.
+#[test]
+fn a_registry_that_stops_answering_cannot_block_a_release() {
+    let env = Env::default();
+    let w = world(&env);
+    let a = agent(&w, 500);
+    let p = approved(&w);
+    let second = Address::generate(&env);
+    w.client.set_approver(&second);
+    let registry = env.register(MockReputation, ());
+    let scores = MockReputationClient::new(&env, &registry);
+    w.client.set_reputation_policy(&registry, &50);
+    let reputable = Address::generate(&env);
+    scores.set_score(&reputable, &90);
+    w.client.set_approval(&true, &50, &false);
+    assert_eq!(w.client.pay(&a, &1, &p, &80), Payment::Held(0));
+    assert_eq!(w.client.pay(&a, &1, &reputable, &80), Payment::Held(1));
+
+    let broken = env.register(crate::test::BrokenReputation, ());
+    w.client.set_reputation_policy(&broken, &50);
+
+    w.client.approve_hold(&second, &0, &false);
+    w.client.approve_hold(&w.admin, &1, &false);
+    assert_eq!(w.token.balance(&p), 80);
+    assert_eq!(w.token.balance(&reputable), 80);
+}
+
+/// A held payment is charged when it is released, to the month it is released in: one asked
+/// for at the end of October and answered in November counts against November.
+#[test]
+fn a_payment_released_in_a_later_month_is_charged_to_that_month() {
+    let env = Env::default();
+    let w = world(&env);
+    let a = agent(&w, 500);
+    let p = approved(&w);
+    w.client.set_approval(&true, &50, &false);
+    later(&env, 9 * DAY); // 28 October
+    let october = w.client.this_month();
+    assert_eq!(w.client.pay(&a, &1, &p, &80), Payment::Held(0));
+    later(&env, 5 * DAY); // 2 November
+    let november = w.client.this_month();
+    assert_eq!(november, october + 1);
+    w.client.approve_hold(&w.admin, &0, &false);
+    assert_eq!(w.client.month_spent(&october), 0);
+    assert_eq!(w.client.month_spent(&november), 80);
+    assert_eq!(w.client.payee_spent(&p, &november), 80);
+}
+
+/// Money can always come in: a paused treasury still takes a deposit.
+#[test]
+fn a_deposit_goes_in_while_paused() {
+    let env = Env::default();
+    let w = world(&env);
+    let giver = Address::generate(&env);
+    StellarAssetClient::new(&env, &w.token.address).mint(&giver, &300);
+    w.client.set_paused(&true);
+    w.client.deposit(&giver, &300);
+    assert_eq!(w.client.balance(), FUNDED + 300);
+}
+
+/// A payee's cap is kept alive by the payments it governs, as its approval is: a cap written
+/// once and never touched again is not the entry that lapses under a payee still being paid.
+#[test]
+fn a_cap_is_kept_alive_by_the_payments_it_governs() {
+    let env = Env::default();
+    mainnet_lifetimes(&env);
+    let w = world(&env);
+    let max = env.storage().max_ttl();
+    let p = approved(&w);
+    w.client.set_payee_cap(&p, &500);
+    let a = agent(&w, 500);
+    assert_eq!(ttl(&w, &DataKey::PayeeCap(p.clone())), max);
+
+    env.ledger()
+        .with_mut(|li| li.sequence_number += KEEP_TTL_SLACK + 1_000);
+    w.client.pay(&a, &1, &p, &10);
+    assert_eq!(ttl(&w, &DataKey::PayeeCap(p.clone())), max);
+}
+
+/// An agent whose budget has run out is still an agent until the owner takes it off the
+/// list, and still cannot be made the approver.
+#[test]
+fn an_agent_with_an_expired_budget_is_still_not_an_approver() {
+    let env = Env::default();
+    let w = world(&env);
+    let a = Address::generate(&env);
+    w.client.set_budget(&a, &(START + DAY), &100, &vec![&env]);
+    later(&env, 2 * DAY);
+    assert!(w.client.agents().contains(&a));
+    assert_eq!(
+        w.client.try_set_approver(&a),
+        Err(Ok(Error::InvalidLimits))
+    );
+}

@@ -119,6 +119,9 @@ pub trait RegistryApi {
     fn register(env: Env, owner: Address, treasury: Address);
 }
 
+/// The factory's own entry is extended once it is within a week of the network's maximum.
+const KEEP_TTL_SLACK: u32 = 7 * 17_280; // a week of 5-second ledgers
+
 #[contract]
 pub struct TreasuryFactory;
 
@@ -189,6 +192,17 @@ impl TreasuryFactory {
         if s.approver.len() > 1 {
             panic!("at most one approver");
         }
+        if s.fund < 0 {
+            panic!("fund must not be negative");
+        }
+        // The factory is kept alive by being used: each creation extends its own entry to
+        // the longest the network grants, so a quiet stretch does not leave the next owner
+        // paying to restore it first (sixth review, S15). Measured down from the maximum,
+        // for the reason the treasury's `keep` gives.
+        let max = env.storage().max_ttl();
+        env.storage()
+            .instance()
+            .extend_ttl(max.saturating_sub(KEEP_TTL_SLACK), max);
         let wasm: BytesN<32> = env.storage().instance().get(&DataKey::TreasuryWasm).unwrap();
         let registry: Address = env.storage().instance().get(&DataKey::Registry).unwrap();
         let deposit_cap: i128 = match Self::deposit_cap(env.clone(), s.token.clone()) {
@@ -229,7 +243,9 @@ impl TreasuryFactory {
         }
 
         // 4. When the owner wants to be asked, and who else may answer.
-        if s.ask_enabled || s.ask_new_payee {
+        //    A threshold given with both questions off is passed on as well, so the treasury
+        //    judges it (a negative one aborts) instead of the factory dropping it unseen.
+        if s.ask_enabled || s.ask_new_payee || s.ask_above != 0 {
             t.set_approval(&s.ask_enabled, &s.ask_above, &s.ask_new_payee);
         }
         if let Some(approver) = s.approver.first() {

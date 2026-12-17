@@ -16,8 +16,8 @@ use soroban_sdk::{
 // `target/wasm32v1-none/release/treasury_v5.wasm` here whenever the treasury changes.
 const TREASURY_WASM: &[u8] = include_bytes!("../fixtures/treasury_v5.wasm");
 const TREASURY_V5_HASH: [u8; 32] = [
-    0x92, 0xd9, 0xee, 0x88, 0xd9, 0x86, 0xc6, 0x2b, 0xa2, 0x33, 0x62, 0x52, 0xeb, 0x5c, 0x54, 0xe0,
-    0x96, 0x2d, 0xc5, 0x68, 0x62, 0xc7, 0xfb, 0x75, 0x06, 0xdd, 0xd2, 0x83, 0xae, 0xaf, 0x9f, 0x3e,
+    0x38, 0x33, 0xfe, 0x3a, 0x4a, 0x6d, 0x78, 0x1d, 0x68, 0x8b, 0xff, 0xe2, 0xf0, 0x43, 0x3c, 0xe8,
+    0x62, 0x92, 0x2a, 0xf5, 0x3d, 0xab, 0xbd, 0x54, 0x70, 0xb6, 0x23, 0x48, 0xb1, 0x74, 0xaf, 0x67,
 ];
 const REGISTRY_WASM: &[u8] = include_bytes!("../fixtures/treasury_registry.wasm");
 
@@ -558,4 +558,49 @@ fn a_negative_monthly_limit_fails_the_whole_creation() {
     let mut s = setup(&w, 0, false);
     s.monthly_limit = -1;
     w.factory.create(&s);
+}
+
+// ---- found while the review package was written (sixth review, S15) -----------------------
+
+/// A negative `fund` is nonsense, and nonsense is refused, not skipped.
+#[test]
+#[should_panic(expected = "fund must not be negative")]
+fn a_negative_fund_is_refused() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let w = world(&env);
+    w.factory.create(&setup(&w, -1, false));
+}
+
+/// A threshold given with both questions switched off still reaches the treasury, which
+/// judges it: a negative one aborts the creation instead of being dropped unseen.
+#[test]
+#[should_panic]
+fn a_negative_threshold_is_judged_even_with_the_questions_off() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let w = world(&env);
+    let mut s = setup(&w, 0, false);
+    s.ask_above = -1;
+    w.factory.create(&s);
+}
+
+/// The factory is kept alive by being used: a creation extends the factory's own entry to
+/// the longest the network grants. On mainnet's lifetimes, not the test ledger's.
+#[test]
+fn a_creation_keeps_the_factory_alive() {
+    use soroban_sdk::testutils::storage::Instance as _;
+    let env = Env::default();
+    env.mock_all_auths();
+    env.ledger().with_mut(|li| {
+        li.min_persistent_entry_ttl = 2_073_600;
+        li.max_entry_ttl = 3_110_400;
+    });
+    let w = world(&env);
+    let max = env.storage().max_ttl();
+    let ttl = || env.as_contract(&w.factory.address, || env.storage().instance().get_ttl());
+    env.ledger().with_mut(|li| li.sequence_number += 500_000);
+    assert!(ttl() < max - 400_000);
+    w.factory.create(&setup(&w, 0, false));
+    assert_eq!(ttl(), max);
 }
