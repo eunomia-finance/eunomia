@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Address, nativeToScVal, xdr } from "@stellar/stellar-base";
-import { toEventRow, toRegistration, type RpcEvent } from "../src/decode";
+import { hasV5Fields, toEventRow, toRegistration, type RpcEvent } from "../src/decode";
 
 const OWNER = "GCB32DDRIOE24JJ66IYB2V44UAYYPRA4UIPGQKM2OINHDK2NPW365XTA";
 const TREASURY = "CADUYW6CJ7QYEL5QMFT43YBOT2QJ2LBEA34UYHJYMHWQQUNUADGNP7QO";
@@ -100,13 +100,29 @@ describe("toEventRow", () => {
     it("paid: the agent is a third topic, the value is what it was", () => {
       const value = xdr.ScVal.scvVec([addr(OWNER), i128(50_000_000n)]);
       const row = toEventRow(event([sym("paid"), u64(7n), b64(addr(AGENT))], value), "mainnet");
-      expect(row).toMatchObject({ kind: "paid", counterparty: OWNER, amount: "50000000" });
+      expect(row).toMatchObject({ kind: "paid", counterparty: OWNER, amount: "50000000", agent: AGENT, ref: null });
+      expect(hasV5Fields(row)).toBe(true);
     });
 
-    it("held: (held, id, agent) -> (payee, amount, new_payee)", () => {
+    it("a v4 paid row carries neither of the v5 columns, so it is stored as it always was", () => {
+      const value = xdr.ScVal.scvVec([addr(OWNER), i128(50_000_000n)]);
+      const row = toEventRow(event([sym("paid"), u64(7n)], value), "mainnet");
+      expect(row).toMatchObject({ kind: "paid", counterparty: OWNER, amount: "50000000" });
+      expect("agent" in row).toBe(false);
+      expect("ref" in row).toBe(false);
+      expect(hasV5Fields(row)).toBe(false);
+    });
+
+    it("held: (held, id, agent) -> (payee, amount, new_payee), keeping the id and who asked", () => {
       const value = xdr.ScVal.scvVec([addr(OWNER), i128(21_000_000n), xdr.ScVal.scvBool(true)]);
-      const row = toEventRow(event([sym("held"), u64(0n), b64(addr(AGENT))], value), "mainnet");
-      expect(row).toMatchObject({ kind: "held", counterparty: OWNER, amount: "21000000" });
+      const row = toEventRow(event([sym("held"), u64(3n), b64(addr(AGENT))], value), "mainnet");
+      expect(row).toMatchObject({ kind: "held", counterparty: OWNER, amount: "21000000", agent: AGENT, ref: "3" });
+    });
+
+    it("an answer keeps the id of the held payment it answers", () => {
+      const approved = xdr.ScVal.scvVec([addr(OWNER), xdr.ScVal.scvBool(false)]);
+      expect(toEventRow(event([sym("approved"), u64(3n)], approved), "mainnet")).toMatchObject({ ref: "3", agent: null });
+      expect(toEventRow(event([sym("declined"), u64(4n)], addr(OWNER)), "mainnet")).toMatchObject({ ref: "4", agent: null });
     });
 
     it("approved and declined keep who answered", () => {

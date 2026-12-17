@@ -8,6 +8,7 @@
 // migration 0009).
 import {
   TREASURY_KINDS,
+  hasV5Fields,
   symbolTopic,
   toEventRow,
   toRegistration,
@@ -175,7 +176,10 @@ export async function run(env: Env): Promise<{ pages: number; registrations: num
     const rows: EventRow[] = page.events
       .filter((e) => e.contractId !== env.REGISTRY_ID && known.has(e.contractId))
       .map((e) => toEventRow(e, env.NETWORK));
-    await upsert(env, "chain_events", rows, "network,id");
+    // Two requests, because one insert needs every row to have the same columns: the rows
+    // only a v5 treasury produces carry two more (decode.ts, hasV5Fields).
+    await upsert(env, "chain_events", rows.filter((r) => !hasV5Fields(r)), "network,id");
+    await upsert(env, "chain_events", rows.filter(hasV5Fields), "network,id");
 
     registrations += regs.length;
     stored += rows.length;

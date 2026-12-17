@@ -23,7 +23,19 @@ export interface EventRow {
   kind: string;
   counterparty: string | null;
   amount: string | null;
+  /** v5 only, and absent on every other row: the agent a `held` or a v5 `paid` names in its
+   *  topics. Kept so a team treasury's agents can be told apart. */
+  agent?: string | null;
+  /** v5 only: the id of the held payment a `held`, `approved` or `declined` is about, so the
+   *  question and its answer can be paired long after the RPC has forgotten both. */
+  ref?: string | null;
 }
+
+/** Whether a row carries what only a v5 treasury publishes. Such rows are stored in a request
+ *  of their own (index.ts): a bulk insert needs every row to have the same columns, and the
+ *  `ref` column arrives with migration 0010 — until a v5 treasury exists no row has it, so the
+ *  indexer runs unchanged whether or not that migration has been applied. */
+export const hasV5Fields = (row: EventRow): boolean => row.agent !== undefined || row.ref !== undefined;
 
 export interface Registration {
   network: string;
@@ -91,7 +103,39 @@ export function toEventRow(e: RpcEvent, network: string): EventRow {
   const tuple = Array.isArray(value) ? value : [value];
   let counterparty: string | null = null;
   let amount: string | null = null;
+  // What v5 says in its topics and v4 never did. `topic` reads one, or null when it is absent
+  // or not what the event should carry there.
+  const topic = (i: number): unknown => (e.topic[i] ? decode(e.topic[i]) : null);
+  const idTopic = (i: number): string | null => {
+    const v = topic(i);
+    return typeof v === "bigint" || typeof v === "number" ? String(v) : null;
+  };
+  const addressTopic = (i: number): string | null => {
+    const v = topic(i);
+    return typeof v === "string" && /^[GC][A-Z2-7]{55}$/.test(v) ? v : null;
+  };
+  let v5: { agent: string | null; ref: string | null } | null = null;
   switch (kind) {
+    case "held":
+      // (held, id, agent) -> (payee, amount, new_payee)
+      counterparty = str(tuple[0]);
+      amount = typeof tuple[1] === "bigint" || typeof tuple[1] === "number" ? String(tuple[1]) : null;
+      v5 = { agent: addressTopic(2), ref: idTopic(1) };
+      break;
+    case "approved":
+    case "declined":
+      // (approved, id) -> (by, add_payee) · (declined, id) -> by
+      counterparty = str(tuple[0]);
+      v5 = { agent: null, ref: idTopic(1) };
+      break;
+    case "paid": {
+      // v4: (paid, task) -> (payee, amount). v5 adds the agent as a third topic.
+      counterparty = str(tuple[0]);
+      amount = typeof tuple[1] === "bigint" || typeof tuple[1] === "number" ? String(tuple[1]) : null;
+      const agent = addressTopic(2);
+      if (agent) v5 = { agent, ref: null };
+      break;
+    }
     case "session":
       counterparty = str(tuple[0]);
       amount = str(tuple[2]);
@@ -132,5 +176,6 @@ export function toEventRow(e: RpcEvent, network: string): EventRow {
     kind,
     counterparty,
     amount,
+    ...(v5 ?? {}),
   };
 }
