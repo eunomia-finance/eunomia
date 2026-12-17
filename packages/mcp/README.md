@@ -116,6 +116,11 @@ Most others (Cursor, Gemini CLI, Windsurf, Kiro, Qwen Code, Cline, LM Studio, An
 | `sweep_float` | `amount?` | Sends the rest of the float back to the treasury. |
 | `float_status` | `last?` | The float's balance and what `call_service` bought (service, price, payee, tx hash). |
 | `request_budget` | `amount`, `hours`, `payees[]`, `task` | A link for the owner: their app shows the request and approves it with one signature (`set_task_budget`). The request is signed with the agent's key, so an edited link does not verify. |
+| `find_items` | `country` (+ `query?`) | **Not in the published release yet.** Gift cards, phone top-ups and eSIMs from the seller's catalogue (Bitrefill), each with the `productId` the next tools take. Free; creates nothing. |
+| `quote_item` | `productId`, `denomination` | What one item costs in full, with nothing created: the seller's listed price in USDC, the bridge's fee, the total that would leave the float, whether it needs a recipient, and the amount a budget should ask for. |
+| `request_item_budget` | `productId`, `denomination` (+ `recipient?`, `hours?`) | A budget request link like `request_budget`'s, for one purchase: it names the agent's key and the bridge's Stellar address as payees, and carries the item, the seller's price, the bridge's fee and the total, signed, for the owner's app to show. |
+| `buy_item` | `productId`, `denomination`, `maxTotal` (+ `recipient?`, `waitSeconds?`, `another?`) | Creates the seller's invoice and one bridge order for exactly that invoice, checks one against the other, and pays the bridge's Stellar address from the float with **one classic payment carrying the order's memo**. Refused, with nothing signed, outside the same rules as `call_service` plus `maxTotal` and the operator's per-purchase ceiling. `stage` says where the purchase stands; calling it again resumes the same purchase. |
+| `check_purchase` | `purchaseId?`, `waitSeconds?` | Where a purchase is — `unpaid`, `submitted`, `paid`, `bridge_paid_in`, `bridge_paid_out`, `seller_confirmed`, `delivered`, `failed`, `expired` — and, once delivered, what the seller delivered (a code is the owner's; a top-up has nothing to hand over). Reads only. |
 
 Every call reads the chain fresh. Amounts are decimal strings in the treasury's token, with raw stroops alongside where an agent would compute with them. Which token that is comes back as **`unit`** next to every amount (`"USDC"`, `"XLM"`) — read from the token contract's own `symbol()`, so it is right for whatever the treasury holds; `token` carries the contract id, which is what an x402 requirement is matched against. `unit` is `null` only when the chain could not be asked, and never blocks a payment.
 
@@ -132,6 +137,40 @@ Stellar's x402 has one scheme, `exact`. Hand `pay` an `accepts[]` entry from a `
 Stellar's x402 and MPP facilitators settle from a regular `G…` account only (stellar/stellar-mpp-sdk#90, x402-foundation/x402#3158), so a contract treasury cannot be the payer of a 402 itself. The agent pays from a **float** on its own account instead, and the float is bounded on every side: it is funded by the treasury's own `pay()` (all limits, plus a monthly payee cap on the agent's address), `call_service` signs only within the rules above, and `sweep_float` returns what the task did not use. Almost every ROZO route settles to one router address — approving it opens the catalog, and a cap on it is one bucket for all of it; narrower limits are per call (`maxPrice`) and per task (`request_budget`).
 
 The agent's account needs ~3 XLM before the first `fund_float`. The USDC trustline it adds itself, the first time it funds a float (`eunomia-mcp trustline` does the same by hand).
+
+### Buying real things: a seller on another chain
+
+*In the repository, not in the published release yet.*
+
+A gift card or a phone top-up is sold for USDC on Base; the treasury lives on Stellar. The agent still signs on Stellar only. `buy_item` creates the seller's invoice (Bitrefill, as a guest — no account), asks a bridge (ROZO's order API) for one order that delivers **exactly the invoice's amount to exactly the invoice's address**, and pays that order with one classic Stellar payment from the float, to the bridge's Stellar address, with the order's memo. The bridge pays the seller on Base; the seller delivers. The route was first walked on mainnet on 18 December 2026: 31 seconds from the Stellar payment to the code ([`docs/PURCHASE-TESTS.md`](../../docs/PURCHASE-TESTS.md)).
+
+```
+find_items → quote_item → request_item_budget → (owner approves) → fund_float → buy_item → check_purchase → sweep_float
+```
+
+What holds it to what the owner meant:
+
+- **The float's rules, unchanged.** A Leash for this agent must be running and the treasury not paused; the bridge's Stellar address must be a payee the treasury approves, and one the task budget names when there is one; the total must fit the per-payment cap and the float.
+- **Two more ceilings.** `maxTotal` on the call, and the operator's `EUNOMIA_MAX_PURCHASE` (default 10 USDC), which the model cannot raise.
+- **The model never says where money goes or how much.** The address and amount come from the seller's invoice, go to the bridge unchanged, and the bridge's order is checked against the invoice field by field — chain, token, address, amount, the Stellar asset (Circle's USDC), a valid account to pay, a memo — before anything is signed. An order that differs is never paid.
+- **No memo, no payment.** The bridge's Stellar address is shared; the memo is what makes a payment belong to an order.
+- **Never twice.** The purchase is written to `<treasury>.orders.json` before each step that could cost money, and the payment's hash before it is sent. A second `buy_item` for the same item — the model retrying, a restarted server — resumes that purchase: it creates no second invoice or order, and signs nothing while an earlier payment's fate is unknown. For a day after an item was paid for, asking again answers with that purchase; `another: true` buys a second on purpose.
+- **"Not sent" means not sent.** A fee bid the ledger refuses (`txInsufficientFee`) is raised and tried again, up to 0.1 XLM; refused at every bid, or for any other reason at submission, the answer is `not_sent` and the float is untouched. An answer that never came is `submitted` — unknown, not unpaid — until the ledger has it or the transaction's own sixty-second deadline has passed.
+- **Two hosts, fixed.** The seller's and the bridge's, over HTTPS, no redirects. Neither is configurable.
+
+The seller's listed price and its invoice differ by the exchange rate of the minute (the first purchase was listed at 0.51 and invoiced at 0.52), so `request_item_budget` asks for the total plus 3%, at least two cents. What is not spent goes back with `sweep_float`.
+
+**What the operator sets, in the environment the server starts with:**
+
+| Variable | |
+|---|---|
+| `ROZO_API_KEY`, `ROZO_APP_ID` | The bridge: register at partners.rozo.ai, create a **Wallet** app and an **Orders** key. `eunomia-mcp init` and `config` carry the app id into a client's entry but never the key — add it to the entry by hand. |
+| `EUNOMIA_RECEIPT_EMAIL` | Where the seller sends its receipt. The code does not depend on it: it is read from the order. |
+| `EUNOMIA_MAX_PURCHASE` | The most one purchase may come to, in USDC. Default 10. |
+
+Without the bridge's key the five tools say what is missing; nothing else in the package needs it. The package registers its own guest client at the seller the first time it is needed and keeps it in `seller-guest.json`; that file and `<treasury>.orders.json` hold credentials (the order's access token opens the order, code included) and are written owner-only.
+
+The item on the budget link (`purchaseRequestCodec.ts`): parameters `iv`, `is` (seller), `ip` (product id), `in` (name), `id` (denomination), `ic` (its currency), `ir` (recipient, empty for a code), `isp` (seller's price), `ibf` (bridge's fee), `it` (total) — amounts in stroops — and `isig`, the agent's signature over them and over the budget request's own signature, so a description cannot be moved to another request or edited. It verifies only beside a budget request that verifies.
 
 ### Task budgets
 
@@ -162,6 +201,7 @@ Prints the same JSON the tool returns. Exit code `0` paid, `3` refused by policy
 - **The float is outside the contract.** What `fund_float` moved is the agent's until it is spent or swept; the bounds above keep it small and short-lived, not untouchable. Purchases are logged locally (`float_status`) — the chain records the payment, not the service.
 - **Which service is bought is decided here, not on chain.** A task budget names addresses, and almost every catalog route settles to one. What keeps a call to what the owner meant is this server: the hosts it may call (`EUNOMIA_SERVICE_HOSTS` — the catalog's host unless you name others, comma-separated, or `*` for any), the most one call may pay (`EUNOMIA_MAX_PRICE`, in the treasury's token; default `1`), the approved payees, and a running Leash — once the owner revokes it, pauses the treasury or its deadline passes, `call_service` stops and what is left goes back with `sweep_float`. Both variables are read from the server's environment, so the model cannot change them; `init --client` carries them into the config it writes. A service on an allowed host that charges too much inside the ceiling is still paid: keep floats small.
 - **A signed payment lasts minutes.** `call_service` refuses a service that wants its payment collectable for more than 300 seconds.
+- **A purchase depends on two companies after the money has left.** Once the Stellar payment is on the ledger, delivery is the bridge's and the seller's to do. If either fails, `check_purchase` says `failed`, names which and gives the owner the order's page and the ids to quote; getting a refund is then between the owner and them, not something the contract or this package can force. What a gift card buys is balance at a shop, redeemed by a person. One purchase is never worked on twice inside one server; two servers started for the same treasury at the same moment are not protected from each other.
 - **Mainnet only.** There is no test-network mode: `EUNOMIA_NETWORK`, if set, must say `pubnet`, and a client config written for another network stops the server instead of signing on mainnet.
 - `check_budget` is a pre-flight. The contract is the final word at payment time; the two use the same rules and the same error codes.
 

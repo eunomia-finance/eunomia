@@ -47,6 +47,10 @@ env: EUNOMIA_TREASURY, EUNOMIA_RPC_URL (a mainnet RPC; default https://eunomia.f
      EUNOMIA_MAX_PRICE (the most one call_service may pay, in the treasury's token; default 1),
      EUNOMIA_SERVICE_HOSTS (hosts call_service may call, comma-separated, or * for any;
                             default: the service catalog's host)
+buying real things (find_items … buy_item) also needs, in the environment the server starts with:
+     ROZO_API_KEY + ROZO_APP_ID (a Wallet app's Orders key from partners.rozo.ai — the bridge),
+     EUNOMIA_RECEIPT_EMAIL (where the seller sends its receipt),
+     EUNOMIA_MAX_PURCHASE (the most one purchase may come to, in USDC; default 10)
 `;
 
 const { values: opts, positionals } = parseArgs({
@@ -93,6 +97,12 @@ function serverEnv(env: NodeJS.ProcessEnv): Record<string, string> {
   // starts is held to them — they are read from its environment, never from the model.
   if (env.EUNOMIA_MAX_PRICE) envBlock.EUNOMIA_MAX_PRICE = env.EUNOMIA_MAX_PRICE;
   if (env.EUNOMIA_SERVICE_HOSTS) envBlock.EUNOMIA_SERVICE_HOSTS = env.EUNOMIA_SERVICE_HOSTS;
+  // The same for buying: the ceiling, the bridge app and the receipt address travel. The
+  // bridge's key does not — this block is printed and written into client configs, and a key
+  // is not something to print. The operator adds ROZO_API_KEY to the client's entry by hand.
+  if (env.EUNOMIA_MAX_PURCHASE) envBlock.EUNOMIA_MAX_PURCHASE = env.EUNOMIA_MAX_PURCHASE;
+  if (env.ROZO_APP_ID) envBlock.ROZO_APP_ID = env.ROZO_APP_ID;
+  if (env.EUNOMIA_RECEIPT_EMAIL) envBlock.EUNOMIA_RECEIPT_EMAIL = env.EUNOMIA_RECEIPT_EMAIL;
   return envBlock;
 }
 

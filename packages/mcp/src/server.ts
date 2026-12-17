@@ -3,7 +3,18 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { fileCache, type KnownPayeeCache } from "./cache.js";
 import { resolveCredential, type Credential } from "./credential.js";
 import { homeDir, resolveNetwork, type NetworkConfig } from "./network.js";
-import { fileExceptionStore, fileHoldStore, filePurchaseLog, type ExceptionStore, type HoldStore, type PurchaseLog } from "./store.js";
+import { purchaseConfigFromEnv, type PurchaseConfig } from "./purchase.js";
+import { registerPurchaseTools } from "./purchaseTools.js";
+import {
+  fileExceptionStore,
+  fileHoldStore,
+  fileItemOrderStore,
+  filePurchaseLog,
+  type ExceptionStore,
+  type HoldStore,
+  type ItemOrderStore,
+  type PurchaseLog,
+} from "./store.js";
 import { registerSpendTools } from "./spendTools.js";
 import { registerTools } from "./tools.js";
 import { toStroops } from "./format.js";
@@ -24,6 +35,11 @@ export interface ServerContext {
   purchases?: PurchaseLog;
   /** payments a v5 treasury is holding for its owner (bookmarks; the chain is the truth) */
   holds?: HoldStore;
+  /** real-world purchases in flight — the record that keeps one from being paid twice */
+  orders?: ItemOrderStore;
+  /** what buying needs from the operator: the bridge's key, a receipt address, a ceiling.
+   *  From the environment, where the model cannot reach it. */
+  purchase?: PurchaseConfig;
   /** where the owner approves things — budget requests link here */
   appUrl?: string;
   /** unix seconds; injectable for tests */
@@ -86,6 +102,8 @@ export function contextFromEnv(env: NodeJS.ProcessEnv): ServerContext {
     exceptions: fileExceptionStore(join(home, net.name)),
     purchases: filePurchaseLog(join(home, net.name)),
     holds: fileHoldStore(join(home, net.name)),
+    orders: fileItemOrderStore(join(home, net.name)),
+    purchase: purchaseConfigFromEnv(env, join(home, net.name, "seller-guest.json")),
     appUrl: env.EUNOMIA_APP_URL?.trim() || "https://eunomia.finance",
     ...(maxCallPrice !== undefined ? { maxCallPrice } : {}),
     ...(serviceHosts !== undefined ? { serviceHosts } : {}),
@@ -97,5 +115,6 @@ export function createServer(ctx: ServerContext): McpServer {
   const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION });
   registerTools(server, ctx);
   registerSpendTools(server, ctx);
+  registerPurchaseTools(server, ctx);
   return server;
 }

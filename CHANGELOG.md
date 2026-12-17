@@ -7,6 +7,51 @@ deployed addresses and on-chain proofs in [`DEPLOYMENT.md`](DEPLOYMENT.md).
 
 ## [Unreleased]
 
+- **Added (the package for an outside reviewer of v5) and fixed (what writing it found)** —
+  [`docs/REVIEW-PACKAGE-V5.md`](docs/REVIEW-PACKAGE-V5.md): what to review and how to
+  reproduce the build, who may call what, every way money enters or leaves with its checks in
+  order, forty invariants each tied to the function that enforces it and the test that
+  exercises it, the threat model with the worst case per actor, storage and lifetimes, errors
+  and events, the known limitations. It was written against the code, not against the notes,
+  and that found three things, fixed before any deployment (`SECURITY.md`, S13 to S15).
+  **The approver releases only to the owner's own list**: with the reputation gate on, it
+  could release an over-threshold payment to an address only the registry admitted; and a
+  release no longer asks the registry anything, so one that stops answering cannot block the
+  owner. **A payee's cap is kept alive by the payments it governs**, as its approval was.
+  **The v5 factory keeps itself alive**, refuses a negative first deposit and passes a
+  threshold on for the treasury to judge. 124 treasury tests and 25 factory tests; the
+  treasury code the factory pins is now `3833fe3a…af67`. Also: the weekly numbers of the
+  sprint ([`docs/metrics/WEEKLY-SOW3.md`](docs/metrics/WEEKLY-SOW3.md)), and the first real
+  purchase paid from Stellar, written up ([`docs/PURCHASE-TESTS.md`](docs/PURCHASE-TESTS.md)).
+
+- **Added (`eunomia-mcp` buys a real thing; not released)** — the route walked by hand on
+  18 December (`docs/PURCHASE-TESTS.md`) is in the package: a gift card or a phone top-up
+  from Bitrefill, bought as a guest, paid from the task float with **one classic Stellar
+  payment** that ROZO's order API carries to the seller on Base. Five tools. `find_items`
+  searches the seller's catalogue and `quote_item` prices one item — the seller's listed
+  price, the bridge's fee, the total — with nothing created on either side.
+  `request_item_budget` is a budget request for that one purchase: it names the agent's key
+  and the bridge's Stellar address, and the link carries the item, the price, the fee and the
+  total, signed by the agent together with the request's own signature
+  (`purchaseRequestCodec.ts`), so the owner's app can show what is being approved and a
+  description cannot be moved to another request. `buy_item` creates the invoice, creates one
+  bridge order for exactly that invoice, checks the order against the invoice field by field,
+  and pays the bridge's address with the order's memo; `check_purchase` follows it to delivery
+  and hands back the code. **Where the money goes and how much are never the model's to say**
+  — they come from the invoice and the bridge's answer. The float's rules apply unchanged (a
+  live Leash, treasury not paused, the bridge's address an approved payee and inside the task
+  budget, the per-payment cap, the float), with two ceilings on top: `maxTotal` on the call
+  and the operator's `EUNOMIA_MAX_PURCHASE`. **Never twice:** the purchase is written down
+  before each step that could cost money and the payment's hash before it is sent, so a retry
+  or a restart resumes the same purchase, signs nothing while an earlier payment's fate is
+  unknown, and for a day answers a repeated request with the purchase already made. A fee bid
+  the ledger refuses is raised and tried again, and a payment the network never took is
+  reported as *not sent* — the first real purchase met exactly that refusal. Without the
+  bridge's key (`ROZO_API_KEY`, `ROZO_APP_ID`) the five tools say what is missing and the
+  rest of the package is unchanged. 54 new tests; the first two steps were checked live,
+  read-only, through the package's own code. The published 0.3.6 is unchanged, and the
+  owner's screen for the item is not built yet.
+
 - **Added (`eunomia-mcp` speaks to a v5 treasury; not released)** — the package asks a
   treasury which version it is and reads either in one shape: on v5 the agent's own budget
   stands where v4's one Leash did, and `pay` names the agent. `pay` has a fourth answer
