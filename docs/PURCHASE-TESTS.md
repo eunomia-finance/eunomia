@@ -76,9 +76,16 @@ treat this refusal as "not sent", never as "sent, unknown".
 - What a gift card buys is balance at a shop. Redeeming it is a step a person takes in the
   shop's own account.
 
-## Test 2 — a seller that lists Stellar as a way to pay
+## The choice
 
-Not run yet. CoinGate's gift card shop lists Stellar among its payment options and sells
-cards for shops in Turkey to guests; whether "Stellar" means XLM or USDC on Stellar is only
-shown at checkout. If it takes a Stellar payment directly, it is a purchase with no bridge
-leg at all.
+**Bitrefill as the seller, ROZO as the bridge.** The purchase path in `eunomia-mcp` is written
+against this pair.
+
+## Considered and not run: a seller that takes a Stellar payment directly
+
+CoinGate's gift card shop lists Stellar (XLM) among its payment options and sells cards for
+shops in Turkey to guests, which would make a purchase with no bridge leg. It was not taken
+further because of how the purchase ends, not how it is paid: checkout is a web page a person
+completes, and the code is sent to an e-mail address. An agent cannot create the order and
+read the code back from it, which is the part Bitrefill's guest order gives. It stays a
+fallback for a person buying by hand, not a route for an agent.
