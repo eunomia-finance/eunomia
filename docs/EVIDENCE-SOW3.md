@@ -21,7 +21,7 @@ evidence is in [`EVIDENCE-SOW2.md`](EVIDENCE-SOW2.md), the first in [`EVIDENCE.m
 
 | | Commitment | Evidence |
 | --- | --- | --- |
-| ⬜ | Seller and bridge chosen from live tests with small real purchases; the result written down either way | |
+| 🟡 | Seller and bridge chosen from live tests with small real purchases; the result written down either way | First test, 18 December 2026: a 25 TRY Amazon.com.tr gift card bought from Bitrefill as a guest, paid as 0.53 USDC on Stellar ([`0b479e09…05aa`](https://stellar.expert/explorer/public/tx/0b479e09abfe79855b253fa8faef2dd86716700199bf88868ae60a74165705aa)) and delivered by ROZO as 0.52 USDC on Base ([`0x4128ec6d…46c6`](https://basescan.org/tx/0x4128ec6d48c04e72edf758c43fc1e1fc9dad87abe35add67f292b4332f7a46c6)); the code arrived 31 seconds after the Stellar payment. Written up in [`PURCHASE-TESTS.md`](PURCHASE-TESTS.md). The second test (a seller that takes a Stellar payment directly) goes here |
 | ⬜ | Purchase path in `eunomia-mcp`: the item's price, a budget request for the exact amount, the payment, the bridge leg, delivery to the owner, the leftover swept back | |
 | ⬜ | The owner sees the item, the seller's price and the total before approving the budget | |
 | ⬜ | A real-world purchase by an agent on mainnet: tx hashes for the budget, the payment and the bridge leg; the item arriving, in screenshots | |
