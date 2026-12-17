@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { factorySetupArgs, freshSalt, predictTreasuryId } from "./createTreasury";
+import { factorySetupArgs, firstDepositWithinCap, freshSalt, predictTreasuryId } from "./createTreasury";
 import { XLM_SAC } from "./userTreasury";
 
 describe("predictTreasuryId", () => {
@@ -86,5 +86,35 @@ describe("factorySetupArgs", () => {
   it("rounds fractional hours to whole seconds", () => {
     const s = factorySetupArgs(OWNER, { dailyXlm: 50, perTaskXlm: 10, payees: [], leash: { agent: AGENT, capXlm: 1, hours: 0.5 }, fundXlm: 0, register: false }, 1000, salt);
     expect(s.leash[0].valid_until).toBe(2800n);
+  });
+});
+
+describe("firstDepositWithinCap — the first deposit when the address may already hold something (S9)", () => {
+  const CAP = 1_000_000_000n; // 100, in stroops
+
+  it("is what the owner asked for when the address is empty and the cap has room", () => {
+    expect(firstDepositWithinCap(250_000_000n, CAP, 0n)).toBe(250_000_000n);
+    expect(firstDepositWithinCap(CAP, CAP, 0n)).toBe(CAP);
+  });
+
+  it("is cap − balance when someone has sent the address a stroop: the create succeeds with that much less", () => {
+    // Funding the full cap would make the whole create fail (#16); this is the attack S9 names.
+    expect(firstDepositWithinCap(CAP, CAP, 1n)).toBe(CAP - 1n);
+    expect(firstDepositWithinCap(CAP, CAP, 400_000_000n)).toBe(600_000_000n);
+  });
+
+  it("never grows what the owner asked for", () => {
+    expect(firstDepositWithinCap(10_000_000n, CAP, 400_000_000n)).toBe(10_000_000n);
+  });
+
+  it("is nothing when the address is already at or over its cap — the treasury still opens", () => {
+    expect(firstDepositWithinCap(10_000_000n, CAP, CAP)).toBe(0n);
+    expect(firstDepositWithinCap(10_000_000n, CAP, CAP + 5n)).toBe(0n);
+  });
+
+  it("leaves an uncapped token alone, and funds nothing when nothing was asked", () => {
+    expect(firstDepositWithinCap(250_000_000n, 0n, 999_000_000_000n)).toBe(250_000_000n);
+    expect(firstDepositWithinCap(0n, CAP, 0n)).toBe(0n);
+    expect(firstDepositWithinCap(-5n, CAP, 0n)).toBe(0n);
   });
 });

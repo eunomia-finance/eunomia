@@ -183,4 +183,15 @@ describe("runsTreasuryCode", () => {
     answer({ latestLedger: 1, entries: [] });
     await expect(runsTreasuryCode(DEPLOYED)).resolves.toBe(false);
   });
+
+  it("accepts every version on the list it is given, and only those", async () => {
+    // How v5 joins: its hash is appended to the list in treasuryWasm.ts when it is installed.
+    const next = Buffer.alloc(32, 5);
+    answer(instanceOf(xdr.ContractExecutable.contractExecutableWasm(next)));
+    await expect(runsTreasuryCode(DEPLOYED, [TREASURY_WASM_HASH, next.toString("hex")])).resolves.toBe(true);
+    answer(instanceOf(xdr.ContractExecutable.contractExecutableWasm(next)));
+    await expect(runsTreasuryCode(DEPLOYED)).resolves.toBe(false);
+    answer({ latestLedger: 1, entries: [] });
+    await expect(runsTreasuryCode(DEPLOYED, [TREASURY_WASM_HASH, next.toString("hex")])).resolves.toBe(false);
+  });
 });

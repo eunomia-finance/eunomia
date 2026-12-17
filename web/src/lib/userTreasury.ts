@@ -15,7 +15,7 @@ import { Client, type Session } from "./treasuryClient";
 import { contractErr, depositErr, errText } from "./wallet-errors";
 import type { SubmittableTx, TxExecutor } from "./executor";
 import type { TokenCode } from "./token";
-import { TREASURY_WASM_HASH } from "./treasuryWasm";
+import { TREASURY_WASM_HASH, treasuryWasmHashes } from "./treasuryWasm";
 import { NETWORK_PASSPHRASE, RPC_URL, XLM_SAC } from "../config";
 
 // The native XLM SAC — the token an XLM treasury holds and spends.
@@ -122,10 +122,12 @@ export async function contractWasmHash(contractId: string): Promise<string | nul
   return exec.wasmHash().toString("hex");
 }
 
-/** Whether `contractId` runs the treasury code this app ships — every treasury the factory
- *  makes does. */
-export async function runsTreasuryCode(contractId: string): Promise<boolean> {
-  return (await contractWasmHash(contractId)) === TREASURY_WASM_HASH;
+/** Whether `contractId` runs treasury code this app ships or shipped — every treasury a
+ *  factory of ours made does. `known` is the list in treasuryWasm.ts: today's version, the ones
+ *  before it, and v5 from the day it is installed. */
+export async function runsTreasuryCode(contractId: string, known: string[] = treasuryWasmHashes()): Promise<boolean> {
+  const hash = await contractWasmHash(contractId);
+  return hash !== null && known.includes(hash);
 }
 
 /** Whether this treasury runs v4 or later — read from the chain, not assumed from when it was
@@ -241,8 +243,9 @@ export async function removePayee(t: Treasury, payee: string): Promise<void> {
 }
 
 /** Build → sign → send a contract tx, mapping on-chain guardrail rejections
- *  to friendly messages. Shared by every state-changing treasury call. */
-async function sendTx(
+ *  to friendly messages. Shared by every state-changing treasury call, v5's included
+ *  (treasuryV5.ts). */
+export async function sendTx(
   build: () => Promise<SubmittableTx>,
   failMsg: string,
   submit: (tx: SubmittableTx) => Promise<{ hash?: string }>,

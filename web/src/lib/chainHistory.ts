@@ -12,13 +12,15 @@
 // the device ledger is the same union-by-id a fresh RPC scan goes through — nothing is counted
 // twice when both have the event.
 import { paidLabel, formatEvent, type FeedEvent } from "./events";
+import { tx } from "./i18n";
 import { supabase, supabaseConfigured } from "./supabase";
 
 /** The network name the indexer writes its rows under (workers/chain-indexer/wrangler.jsonc). */
 export const INDEXER_NETWORK = "mainnet";
 
-/** The kinds the device ledger derives something from: what was paid, and who may be paid. */
-const KINDS = ["paid", "payee_add", "payee_rm"] as const;
+/** The kinds the device ledger derives something from: what was paid, who may be paid, and —
+ *  on a v5 treasury — what was held for approval and how it was answered. */
+const KINDS = ["paid", "payee_add", "payee_rm", "held", "approved", "declined"] as const;
 
 export interface ChainEventRow {
   id: string;
@@ -46,8 +48,39 @@ export function chainRowToFeedEvent(row: ChainEventRow): FeedEvent | null {
   if (row.kind === "payee_add" || row.kind === "payee_rm") {
     return { ...base, ...formatEvent([row.kind], row.counterparty), payee: row.counterparty };
   }
+  // v5. The indexer keeps the address an event is about and its amount, not its topics, so a
+  // row has no hold id and no asking agent: these read as plain sentences, and pairing a
+  // `held` with its answer is something only the RPC scan's copy can do (events.holdFields).
+  if (row.kind === "held") {
+    const raw = Number(row.amount);
+    if (row.amount == null || !Number.isFinite(raw)) return null;
+    const amount = (raw / 1e7).toLocaleString(undefined, { maximumFractionDigits: 4 });
+    return {
+      ...base,
+      kind: "held",
+      label: tx(
+        `Payment held for approval · ${amount} XLM to ${shortOf(row.counterparty)}`,
+        `Ödeme bekletildi · ${shortOf(row.counterparty)} adresine ${amount} XLM`,
+      ),
+      amountXlm: raw / 1e7,
+      to: row.counterparty,
+    };
+  }
+  if (row.kind === "approved" || row.kind === "declined") {
+    return {
+      ...base,
+      kind: row.kind,
+      label:
+        row.kind === "approved"
+          ? tx(`Held payment approved by ${shortOf(row.counterparty)}`, `Bekleyen ödeme onaylandı · ${shortOf(row.counterparty)}`)
+          : tx(`Held payment declined by ${shortOf(row.counterparty)}`, `Bekleyen ödeme reddedildi · ${shortOf(row.counterparty)}`),
+      by: row.counterparty,
+    };
+  }
   return null;
 }
+
+const shortOf = (a: string): string => (a.length > 10 ? `${a.slice(0, 4)}…${a.slice(-4)}` : a);
 
 /** Every payment and payee change the indexer holds for one treasury, oldest first. Empty when
  *  the log is not configured or cannot be read: the RPC scan still runs, as it always did. */

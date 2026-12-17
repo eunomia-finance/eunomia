@@ -53,6 +53,25 @@ export function predictTreasuryId(salt: Buffer, factoryId = FACTORY_ID, passphra
   return StrKey.encodeContract(hash(preimage.toXDR()));
 }
 
+/** What the first deposit can be when the treasury's address may already hold some of its
+ *  token (sixth review, S9).
+ *
+ *  A treasury's address is public before the treasury exists, and nobody can stop a transfer
+ *  to it. Whatever sits there counts toward the deposit cap, so a `create` that funds up to
+ *  the cap fails whole when someone has sent the address a stroop — and succeeds with that
+ *  much less. The setup flow reads the balance at the address it is about to create and funds
+ *  `cap − balance`, never more than the owner asked for.
+ *
+ *  Raw token units throughout. `depositCap` 0 = the token is uncapped. An address already at
+ *  or over its cap takes nothing; the treasury still opens, and what is there is the owner's. */
+export function firstDepositWithinCap(wanted: bigint, depositCap: bigint, alreadyThere: bigint): bigint {
+  if (wanted <= 0n) return 0n;
+  if (depositCap <= 0n) return wanted;
+  const held = alreadyThere > 0n ? alreadyThere : 0n;
+  const room = depositCap > held ? depositCap - held : 0n;
+  return wanted < room ? wanted : room;
+}
+
 /** The factory's `Setup` argument, in contract units. Pure, so the mapping is testable. */
 export function factorySetupArgs(owner: string, s: TreasurySetup, nowSec: number, salt: Buffer): Setup {
   return {

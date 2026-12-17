@@ -2,7 +2,7 @@
 // our OZ Channels fee quota. Kept as a pure function so it is testable without the Node
 // runtime the proxy itself runs in.
 import { Address, type xdr } from "@stellar/stellar-sdk";
-import { LEGACY_TREASURY_WASM_HASHES, TREASURY_WASM_HASH } from "./treasuryWasm.js";
+import { treasuryWasmHashes } from "./treasuryWasm.js";
 
 /** Soroban contract ids are StrKey-encoded, start with `C`, and are 56 characters long. */
 const CONTRACT_ID = /^C[A-Z2-7]{55}$/;
@@ -16,13 +16,15 @@ const CONTRACT_ID = /^C[A-Z2-7]{55}$/;
  *  mistakes were made a day apart: the first refused every sign-up with 403 for two days,
  *  the second locked out every treasury created that week the moment v3.5 shipped.
  *
- *  The env remains an escape hatch for a hash we forgot to carry forward. */
-export function allowedWasmHashes(envValue: string | undefined): string[] {
+ *  The env remains an escape hatch for a hash we forgot to carry forward.
+ *
+ *  `ours` is every treasury version the app knows (treasuryWasm.ts): several hashes at once is
+ *  the ordinary case, and v5's joins them the day it is installed, by being appended there. */
+export function allowedWasmHashes(envValue: string | undefined, ours: string[] = treasuryWasmHashes()): string[] {
   const listed = (envValue ?? "")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
-  const ours = [TREASURY_WASM_HASH, ...LEGACY_TREASURY_WASM_HASHES];
   return [...listed, ...ours.filter((h) => !listed.includes(h))];
 }
 

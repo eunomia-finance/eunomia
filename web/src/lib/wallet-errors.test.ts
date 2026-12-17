@@ -67,6 +67,19 @@ describe("contractErr", () => {
       });
     }
   });
+  it("has words for every code treasury v5 adds (18..23), in both languages", () => {
+    for (const code of [18, 19, 20, 21, 22, 23]) {
+      const en = contractErr(`host error: Error(Contract, #${code})`);
+      expect(en).toEqual({ errorCode: code, errorMessage: CONTRACT_ERRORS[code] });
+      expect(en?.errorMessage).not.toMatch(/Contract error/);
+      resetLangForTest("tr");
+      const tr = contractErr(`host error: Error(Contract, #${code})`)?.errorMessage;
+      resetLangForTest("en");
+      expect(tr).toBeTruthy();
+      expect(tr).not.toBe(en?.errorMessage);
+      expect(tr).not.toMatch(/Sözleşme hatası/);
+    }
+  });
   it("reads the pause and session-cap rejections as guardrails, not failures", () => {
     expect(contractErr("Error(Contract, #9)")?.errorMessage).toMatch(/paused/i);
     expect(contractErr("Error(Contract, #10)")?.errorMessage).toMatch(/session/i);

@@ -13,6 +13,14 @@ export interface FeedEvent {
   amountXlm?: number; // for `paid` events — the XLM amount, used by analytics
   treasuryId?: string; // emitting contract (or the activity row's treasury) — per-treasury filters
   payee?: string; // for payee_add / payee_rm — the whitelisted/removed address
+  // v5 — a payment held for approval and what became of it. Read from the event itself, so a
+  // screen can pair a `held` with its `approved` or `declined` without parsing a sentence.
+  holdId?: string; // held / approved / declined — the hold's id
+  agent?: string; // held, budget, a v5 paid, a v5 revoked — the agent the event is about
+  to?: string; // held — where the payment would go
+  by?: string; // approved / declined — who answered: the owner, the approver, or the asking agent
+  newPayee?: boolean; // held — the address was not an approved payee
+  addPayee?: boolean; // approved — the address was approved along with the payment
 }
 
 const short = (s: unknown) => {
@@ -62,11 +70,82 @@ export function formatEvent(topics: unknown[], data: unknown): { kind: string; l
     case "paused":
       return { kind, label: data ? tx("Treasury paused", "Kasa durduruldu") : tx("Treasury resumed", "Kasa devam ediyor") };
     case "revoked":
-      return { kind, label: "Leash revoked" };
+      // v5 names the agent whose budget was taken away; v4's one Leash, and v5's
+      // revoke-everything, carry nothing.
+      return typeof data === "string"
+        ? { kind, label: tx(`Budget revoked: ${short(data)}`, `Bütçe iptal edildi: ${short(data)}`) }
+        : { kind, label: "Leash revoked" };
+    case "budget":
+      // (budget, agent) -> (valid_until, limit, payees): v4's task budget and v5's agent budget
+      return { kind, label: tx(
+          `Budget for ${short(topics[1])}: ${xlm(d?.[1])} XLM`,
+          `${short(topics[1])} için bütçe: ${xlm(d?.[1])} XLM`,
+        ) };
+    case "held":
+      // (held, id, agent) -> (to, amount, new_payee): asked for, not sent
+      return { kind, label: tx(
+          `Payment #${topics[1]} held for approval · ${xlm(d?.[1])} XLM to ${short(d?.[0])}${d?.[2] ? " · new payee" : ""}`,
+          `Ödeme #${topics[1]} bekletildi · ${short(d?.[0])} adresine ${xlm(d?.[1])} XLM${d?.[2] ? " · yeni alıcı" : ""}`,
+        ) };
+    case "approved":
+      // (approved, id) -> (by, add_payee); the `paid` for the same payment follows it
+      return { kind, label: tx(
+          `Held payment #${topics[1]} approved by ${short(d?.[0])}${d?.[1] ? " · payee approved too" : ""}`,
+          `Bekleyen ödeme #${topics[1]} onaylandı · ${short(d?.[0])}${d?.[1] ? " · alıcı da onaylandı" : ""}`,
+        ) };
+    case "declined":
+      // (declined, id) -> by
+      return { kind, label: tx(
+          `Held payment #${topics[1]} declined by ${short(data)}`,
+          `Bekleyen ödeme #${topics[1]} reddedildi · ${short(data)}`,
+        ) };
+    case "approval": {
+      // (approval,) -> (ask_enabled, ask_above, ask_new_payee)
+      const above = d?.[0]
+        ? Number(d?.[1]) > 0
+          ? tx(`ask above ${xlm(d?.[1])} XLM`, `${xlm(d?.[1])} XLM üstünü sor`)
+          : tx("ask for every payment", "her ödemeyi sor")
+        : tx("no amount to ask above", "tutara göre sorma");
+      const fresh = d?.[2] ? tx("ask about a new payee", "yeni alıcıyı sor") : tx("refuse a new payee", "yeni alıcıyı reddet");
+      return { kind, label: tx(`Approval rules: ${above} · ${fresh}`, `Onay kuralları: ${above} · ${fresh}`) };
+    }
+    case "approver":
+      // (approver,) -> the address, or nothing when it was removed
+      return typeof data === "string"
+        ? { kind, label: tx(`Second approver: ${short(data)}`, `İkinci onaylayıcı: ${short(data)}`) }
+        : { kind, label: tx("Second approver removed", "İkinci onaylayıcı kaldırıldı") };
     case "agent":
       return { kind, label: tx(`Root agent rotated to ${short(data)}`, `Kök ajan değişti: ${short(data)}`) };
     default:
       return { kind, label: kind };
+  }
+}
+
+/** What a v5 event says beyond its sentence: which hold, which agent, who answered. Pure, and
+ *  empty for every kind that has none of it — v4's events pass through untouched. */
+export function holdFields(
+  kind: string,
+  topics: unknown[],
+  data: unknown,
+): Pick<FeedEvent, "holdId" | "agent" | "to" | "by" | "newPayee" | "addPayee"> {
+  const d = data as unknown[];
+  const str = (v: unknown) => (typeof v === "string" ? v : undefined);
+  switch (kind) {
+    case "held":
+      return { holdId: String(topics[1]), agent: str(topics[2]), to: str(d?.[0]), newPayee: Boolean(d?.[2]) };
+    case "approved":
+      return { holdId: String(topics[1]), by: str(d?.[0]), addPayee: Boolean(d?.[1]) };
+    case "declined":
+      return { holdId: String(topics[1]), by: str(data) };
+    case "budget":
+      return { agent: str(topics[1]) };
+    case "paid":
+      // v5 adds the agent as a third topic; v4's `paid` has two
+      return topics.length > 2 ? { agent: str(topics[2]) } : {};
+    case "revoked":
+      return typeof data === "string" ? { agent: data } : {};
+    default:
+      return {};
   }
 }
 
@@ -90,7 +169,7 @@ export async function fetchEventsPage(
     const data = scValToNative(e.value);
     const { kind, label } = formatEvent(topics, data);
     const d = data as unknown[];
-    const amountXlm = kind === "paid" ? Number(d?.[1]) / 1e7 : undefined;
+    const amountXlm = kind === "paid" || kind === "held" ? Number(d?.[1]) / 1e7 : undefined;
     const payee = kind === "payee_add" || kind === "payee_rm" ? String(data) : undefined;
     return {
       id: e.id,
@@ -101,6 +180,7 @@ export async function fetchEventsPage(
       amountXlm,
       treasuryId: e.contractId?.toString(),
       payee,
+      ...holdFields(kind, topics, data),
     };
   });
   return {

@@ -87,6 +87,8 @@ jobs:
       # `npm run generate` in packages/*-client keeps them byte-identical.
       - name: treasury-client — web copy in sync
         run: cmp packages/treasury-client/src/index.ts web/src/lib/treasuryClient.ts
+      - name: treasury-v5-client — web copy in sync
+        run: cmp packages/treasury-v5-client/src/index.ts web/src/lib/treasuryV5Client.ts
       - name: registry-client — web copy in sync
         run: cmp packages/registry-client/src/index.ts web/src/lib/registryClient.ts
       - name: factory-client — web copy in sync

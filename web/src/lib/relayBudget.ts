@@ -26,6 +26,13 @@ export const SAFETY_LANE = "safety";
 /** The counter of one wallet's draws on the reserve. */
 export const safetyCallsLane = (wallet: string): string => `${SAFETY_LANE}:${wallet}`;
 
+/** The counter of the draws made on one treasury's behalf, whoever signed them. v5 lets more
+ *  than the owner sign an exit call (an approver pauses, an agent withdraws its own held
+ *  request); without this, one treasury's reach into the reserve would grow with the number
+ *  of addresses it names. The `t:` keeps it apart from a wallet's lane: a smart wallet's
+ *  address is a contract id too. */
+export const safetyTreasuryLane = (treasury: string): string => `${SAFETY_LANE}:t:${treasury}`;
+
 /** What a lane name may look like: it becomes part of a storage key. */
 const LANE = /^[A-Za-z0-9:]{1,80}$/;
 

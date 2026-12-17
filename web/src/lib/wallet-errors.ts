@@ -88,6 +88,13 @@ export const CONTRACT_ERRORS: Record<number, string> = {
   15: "Over this month's budget — the payment never left the treasury.",
   16: "That would take the treasury over its deposit cap — this beta holds a limited amount per treasury.",
   17: "Outside the task budget — this agent may only pay the payees the owner approved for the task.",
+  // v5
+  18: "That held payment is no longer waiting — it was already answered, or dropped with its agent's budget.",
+  19: "Too many payments are already waiting for approval — answer some of them first.",
+  20: "Not yours to do — the owner decides this one.",
+  21: "That agent has no live budget on this treasury — it ran out, or was taken away.",
+  22: "This treasury already has as many agents as it can hold.",
+  23: "That held payment waited too long — it can only be declined now.",
 };
 
 /** Turkish for CONTRACT_ERRORS, code for code. */
@@ -109,6 +116,12 @@ const CONTRACT_ERRORS_TR: Record<number, string> = {
   15: "Bu ayın bütçesi aşıldı — ödeme kasadan hiç çıkmadı.",
   16: "Kasa mevcut tavanı aşardı — bu beta her kasada sınırlı tutar tutuyor.",
   17: "Görev bütçesinin dışında — ajan yalnız sahibinin görev için onayladığı alıcılara ödeme yapabilir.",
+  18: "Bu ödeme artık beklemiyor — ya cevaplandı ya da ajanının bütçesiyle birlikte düştü.",
+  19: "Onay bekleyen çok fazla ödeme var — önce birkaçını cevapla.",
+  20: "Bunu yapmak sana düşmüyor — buna kasanın sahibi karar verir.",
+  21: "Bu ajanın bu kasada geçerli bir bütçesi yok — süresi doldu ya da geri alındı.",
+  22: "Bu kasa alabileceği kadar ajan aldı.",
+  23: "Bu ödeme çok uzun bekledi — artık yalnız reddedilebilir.",
 };
 
 /** A contract rejection's text in the current language; undefined for an unknown code. */

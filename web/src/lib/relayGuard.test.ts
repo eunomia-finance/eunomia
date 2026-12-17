@@ -1,7 +1,13 @@
 import { describe, it, expect, vi } from "vitest";
 import { Address, xdr } from "@stellar/stellar-sdk";
 import { allowedWasmHashes, authEntriesAreSafe, isAllowedContract, isRelayAllowed } from "./relayGuard";
-import { LEGACY_TREASURY_WASM_HASHES, TREASURY_WASM_HASH } from "./treasuryWasm";
+import {
+  codeVersionOf,
+  LEGACY_TREASURY_WASM_HASHES,
+  TREASURY_V5_WASM_HASHES,
+  TREASURY_WASM_HASH,
+  treasuryWasmHashes,
+} from "./treasuryWasm";
 
 describe("allowedWasmHashes", () => {
   it("always admits the treasury wasm the app deploys, with no env set at all", () => {
@@ -30,6 +36,39 @@ describe("allowedWasmHashes", () => {
 
   it("does not list the shipped hash twice when the env already names it", () => {
     expect(allowedWasmHashes(TREASURY_WASM_HASH).filter((h) => h === TREASURY_WASM_HASH)).toHaveLength(1);
+  });
+
+  it("holds as many treasury versions as the app knows, v5's beside v4's", () => {
+    const v5 = "5a".repeat(32); // stands for whatever the installed v5 wasm hashes to
+    const wallet = "fdefad64b96837147e1c333e51f537b696eab925e9f147e63d597c04e3c903f0";
+    expect(allowedWasmHashes(wallet, [TREASURY_WASM_HASH, v5])).toEqual([wallet, TREASURY_WASM_HASH, v5]);
+  });
+
+  it("admits nothing running v5 until v5 is installed: the list the deployment appends to is empty", () => {
+    // The hash goes into TREASURY_V5_WASM_HASHES with the mainnet deployment, not before —
+    // a relay that sponsored v5 calls today would be paying for code nobody has reviewed
+    // on chain. This fails on the day it is added, which is the day to delete it.
+    expect(TREASURY_V5_WASM_HASHES).toEqual([]);
+    expect(treasuryWasmHashes()).toEqual([TREASURY_WASM_HASH, ...LEGACY_TREASURY_WASM_HASHES]);
+    expect(allowedWasmHashes(undefined)).toEqual(treasuryWasmHashes());
+  });
+});
+
+describe("codeVersionOf", () => {
+  const v5 = "5a".repeat(32); // stands for whatever the installed v5 wasm hashes to
+
+  it("reads today's code as 4 and a listed v5 hash as 5, whatever the case", () => {
+    expect(codeVersionOf(TREASURY_WASM_HASH)).toBe(4);
+    expect(codeVersionOf(TREASURY_WASM_HASH.toUpperCase())).toBe(4);
+    expect(codeVersionOf(v5, [v5])).toBe(5);
+    expect(codeVersionOf(v5.toUpperCase(), [v5])).toBe(5);
+  });
+
+  it("is null for code that is not ours — v5's own hash included, until it is listed", () => {
+    expect(codeVersionOf(v5)).toBeNull();
+    expect(codeVersionOf("00".repeat(32))).toBeNull();
+    expect(codeVersionOf(null)).toBeNull();
+    expect(codeVersionOf("")).toBeNull();
   });
 });
 

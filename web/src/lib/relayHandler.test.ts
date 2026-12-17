@@ -1,6 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
 import { Account, Address, Contract, Keypair, Operation, TransactionBuilder, nativeToScVal, xdr } from "@stellar/stellar-sdk";
-import { clientKey, feeGate, handleRelay, Refused, relayNetwork, SAFETY_CALLS_PER_WALLET, xlmEnv, type RelayRpc } from "./relayHandler";
+import {
+  clientKey,
+  EXIT_CALLS,
+  feeGate,
+  handleRelay,
+  Refused,
+  relayNetwork,
+  SAFETY_CALLS_PER_TREASURY,
+  SAFETY_CALLS_PER_WALLET,
+  V5_SIGNERS,
+  xlmEnv,
+  type RelayRpc,
+} from "./relayHandler";
 import { TREASURY_WASM_HASH } from "./treasuryWasm";
 
 const MAINNET = "Public Global Stellar Network ; September 2015";
@@ -248,6 +260,19 @@ describe("feeGate", () => {
       ).rejects.toMatchObject({ status: 503 });
     });
 
+    it("counts the treasury too when it is named, after the wallets and before the reserve itself", async () => {
+      const budget = daySpent();
+      await feeGate(withReserve, budget, async () => 100_000_000n, { wallets: [WALLET], treasury: TREASURY })(4_200_000n);
+      expect(budget.reserve.mock.calls.map(([, , lane]) => lane)).toEqual([undefined, `safety:${WALLET}`, `safety:t:${TREASURY}`, "safety"]);
+      expect(budget.reserve).toHaveBeenCalledWith(1n, SAFETY_CALLS_PER_TREASURY, `safety:t:${TREASURY}`);
+
+      const treasurySpent = daySpent((lane) => !lane.startsWith("safety:t:"));
+      await expect(
+        feeGate(withReserve, treasurySpent, async () => 100_000_000n, { wallets: [WALLET], treasury: TREASURY })(1n),
+      ).rejects.toMatchObject({ status: 503 });
+      expect(treasurySpent.reserve).not.toHaveBeenCalledWith(1n, 50_000_000n, "safety");
+    });
+
     it("reaches below the floor everything else stops at, but not to the bottom of the account", async () => {
       // A day's budget that was really spent leaves the account at its floor (5 XLM here).
       const atFloor = daySpent();
@@ -355,6 +380,65 @@ describe("handleRelay gates before it spends", () => {
         expect(res.status).toBe(503);
         expect(g.server.sendTransaction).not.toHaveBeenCalled();
       }
+    });
+
+    it("still relays v5's exits: taking budgets away, declining a held payment, removing the approver, an approver's pause", async () => {
+      for (const fn of ["revoke_budget", "revoke_all", "decline_hold", "clear_approver", "pause_by"]) {
+        expect(EXIT_CALLS.has(fn), fn).toBe(true);
+        const g = { ...guards(), budget: spentDay(), server: rpcMock() };
+        await handleRelay(post({ func: treasuryCall(fn), auth: [walletEntry()] }), env, g);
+        expect(g.budget.reserve, fn).toHaveBeenCalledWith(expect.any(BigInt), 50_000_000n, "safety");
+        expect(g.server.sendTransaction, fn).toHaveBeenCalledTimes(1);
+      }
+    });
+
+    it("does not open the reserve to the v5 calls that move money or loosen a rule", async () => {
+      for (const fn of ["approve_hold", "set_budget", "set_approval", "set_approver", "bump"]) {
+        expect(EXIT_CALLS.has(fn), fn).toBe(false);
+        const g = { ...guards(), budget: spentDay(), server: rpcMock() };
+        const res = await handleRelay(post({ func: treasuryCall(fn), auth: [walletEntry()] }), env, g);
+        expect(res.status, fn).toBe(503);
+        expect(g.server.sendTransaction, fn).not.toHaveBeenCalled();
+      }
+    });
+
+    it("counts an exit call against its treasury as well as its signer", async () => {
+      const g = { ...guards(), budget: spentDay(), server: rpcMock() };
+      await handleRelay(post({ func: treasuryCall("decline_hold"), auth: [walletEntry()] }), env, g);
+      expect(g.budget.reserve).toHaveBeenCalledWith(1n, SAFETY_CALLS_PER_WALLET, `safety:${WALLET}`);
+      expect(g.budget.reserve).toHaveBeenCalledWith(1n, SAFETY_CALLS_PER_TREASURY, `safety:t:${TREASURY}`);
+    });
+
+    it("stops a treasury that has drawn on the reserve too often, whoever signs for it", async () => {
+      // v5 lets an approver and every agent sign an exit call: a fresh wallet each time must
+      // not be a fresh allowance for the same treasury.
+      const treasurySpent = {
+        reserve: vi.fn(async (_s: bigint, _l: bigint, lane?: string) => lane !== undefined && !lane.startsWith("safety:t:")),
+        release: vi.fn().mockResolvedValue(undefined),
+      };
+      const g = { ...guards(), budget: treasurySpent, server: rpcMock() };
+      const res = await handleRelay(post({ func: treasuryCall("decline_hold"), auth: [walletEntry()] }), env, g);
+      expect(res.status).toBe(503);
+      expect(treasurySpent.reserve).not.toHaveBeenCalledWith(expect.any(BigInt), 50_000_000n, "safety");
+      expect(g.server.sendTransaction).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("who may sign what v5 adds", () => {
+    it("lists every exit among the calls it describes, with the owner on each", () => {
+      for (const fn of ["revoke_budget", "revoke_all", "decline_hold", "clear_approver", "pause_by"]) {
+        expect(V5_SIGNERS[fn], fn).toContain("owner");
+      }
+    });
+
+    it("gives the approver releasing, declining and pausing — and nothing that changes a rule", () => {
+      const approvers = Object.entries(V5_SIGNERS).filter(([, who]) => who.includes("approver")).map(([fn]) => fn).sort();
+      expect(approvers).toEqual(["approve_hold", "decline_hold", "pause_by"]);
+    });
+
+    it("lets an agent pay and withdraw its own held request, and nothing else", () => {
+      const agents = Object.entries(V5_SIGNERS).filter(([, who]) => who.includes("agent") || who.includes("asker")).map(([fn]) => fn).sort();
+      expect(agents).toEqual(["decline_hold", "pay"]);
     });
   });
 

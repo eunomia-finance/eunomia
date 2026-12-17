@@ -23,7 +23,7 @@
 // Explicit .js extensions throughout: see the note in relayGuard.ts.
 import { Address, Keypair, rpc, xdr } from "@stellar/stellar-sdk";
 import { classifyHostFunction, walletDeployFromEnvelope, type HostCall } from "./hostFunction.js";
-import { SAFETY_LANE, safetyCallsLane, type FeeBudget } from "./relayBudget.js";
+import { SAFETY_LANE, safetyCallsLane, safetyTreasuryLane, type FeeBudget } from "./relayBudget.js";
 import { allowedWasmHashes, authEntriesAreSafe, isRelayAllowed } from "./relayGuard.js";
 import { submitEnvelope, submitHostFunction, type Release } from "./relaySubmit.js";
 import { failoverRpc } from "./rpcFailover.js";
@@ -103,12 +103,46 @@ export const EXIT_CALLS: ReadonlySet<string> = new Set([
   "admin_withdraw",
   "admin_cancel_escrow",
   "remove_payee",
+  // v5: the same exits under the names a treasury with several agents gives them. Taking one
+  // agent's budget away, taking every agent's, saying no to a held payment, removing the
+  // second approver, and the pause an approver may sign. `approve_hold` is not here — it
+  // sends money, which is the opposite of an exit.
+  "revoke_budget",
+  "revoke_all",
+  "decline_hold",
+  "clear_approver",
+  "pause_by",
 ]);
+
+/** Who the v5 treasury lets sign each call it adds (contracts/treasury_v5): what the app
+ *  offers a connected address, and what the reserve above is reasoned from. `anyone` needs no
+ *  particular signer; `asker` is the agent a held payment belongs to. Every other treasury
+ *  call is the owner's, or an agent paying inside its budget, as in v4. */
+export const V5_SIGNERS: Readonly<Record<string, ReadonlyArray<"owner" | "approver" | "agent" | "asker" | "anyone">>> = {
+  set_budget: ["owner"],
+  revoke_budget: ["owner"],
+  revoke_all: ["owner"],
+  set_approval: ["owner"],
+  set_approver: ["owner"],
+  clear_approver: ["owner"],
+  approve_hold: ["owner", "approver"],
+  decline_hold: ["owner", "approver", "asker"],
+  pause_by: ["owner", "approver"],
+  pay: ["owner", "agent"],
+  bump: ["anyone"],
+};
 
 /** How often one wallet may draw on the reserve in a day. The reserve only admits calls a
  *  treasury's own admin signed, so emptying it takes real treasuries; this makes each of
  *  them worth a few calls and no more. */
 export const SAFETY_CALLS_PER_WALLET = 10n;
+
+/** How often the reserve may be drawn on for one treasury in a day, across every signer. On a
+ *  v4 treasury only the owner signs an exit call, so the wallet's own count is reached first
+ *  and this changes nothing. On v5 an approver and up to eight agents can sign one too
+ *  (V5_SIGNERS): this keeps a treasury worth a few calls and no more, however many addresses
+ *  it names. */
+export const SAFETY_CALLS_PER_TREASURY = 20n;
 
 /** The balance the fee account keeps even for exit calls: above what the account itself
  *  must hold to exist, below the floor everything else stops at. */
@@ -178,20 +212,25 @@ export class Refused extends Error {
  *  a transaction the network then refuses to take in.
  *
  *  `exit` names the wallets behind an exit call (EXIT_CALLS): with the day's budget spent,
- *  such a call is charged to the reserve instead, each wallet a limited number of times. It
- *  also runs under a lower floor (EXIT_FLOOR): a day's budget that was really spent leaves
- *  the account at its floor, and a reserve nobody could reach there would be one in name. */
+ *  such a call is charged to the reserve instead, each wallet a limited number of times —
+ *  and, when the treasury it is made on is named, that treasury a limited number of times
+ *  too. It also runs under a lower floor (EXIT_FLOOR): a day's budget that was really spent
+ *  leaves the account at its floor, and a reserve nobody could reach there would be one in
+ *  name. */
 export function feeGate(
   net: Pick<RelayNetwork, "maxTxFee" | "minBalance" | "dailyBudget"> & { safetyBudget?: bigint },
   budget: FeeBudget | undefined,
   balance: () => Promise<bigint>,
-  exit?: { wallets: string[] },
+  exit?: { wallets: string[]; treasury?: string },
 ): (stroops: bigint) => Promise<Release> {
   const fromReserve = async (stroops: bigint): Promise<boolean> => {
     const reserve = net.safetyBudget ?? 0n;
     if (!budget || !exit || exit.wallets.length === 0 || reserve <= 0n) return false;
     for (const wallet of exit.wallets) {
       if (!(await budget.reserve(1n, SAFETY_CALLS_PER_WALLET, safetyCallsLane(wallet)))) return false;
+    }
+    if (exit.treasury && !(await budget.reserve(1n, SAFETY_CALLS_PER_TREASURY, safetyTreasuryLane(exit.treasury)))) {
+      return false;
     }
     return budget.reserve(stroops, reserve, SAFETY_LANE);
   };
@@ -348,7 +387,7 @@ export async function handleRelay(req: Request, env: RelayEnv, guards: RelayGuar
     net,
     budget,
     async () => BigInt((await server.getAccountEntry(feeAccount)).balance().toString()),
-    isExit ? { wallets } : undefined,
+    isExit ? { wallets, treasury: call.contractId } : undefined,
   );
   // Runs once the transaction has been simulated and priced, so the entries it counts are
   // ones the chain accepted as signed. Counting them as they arrive let anyone name a wallet

@@ -16,6 +16,7 @@ import { createTreasury, type TreasurySetup } from "../lib/createTreasury";
 import {
   addPayee,
   adminWithdraw,
+  contractWasmHash,
   fundTreasury,
   isValidContractId,
   isOwnedBy,
@@ -24,7 +25,6 @@ import {
   pay,
   readLifecycle,
   readState,
-  runsTreasuryCode,
   removePayee,
   revokeSession,
   setLimits,
@@ -32,9 +32,40 @@ import {
   setTaskBudget,
   setMonthlyLimit,
   setPayeeCap,
+  toStroops,
   type Lifecycle,
   type EunomiaState,
 } from "../lib/userTreasury";
+import { codeVersionOf } from "../lib/treasuryWasm";
+import {
+  approverBlock,
+  approverBlockMsg,
+  budgetBlock,
+  budgetBlockMsg,
+  bump as bumpLifetime,
+  bumpBatches,
+  clearApprover,
+  makeTreasuryV5,
+  payAsOwner,
+  readOnlyV5,
+  readV5State,
+  revokeAll,
+  revokeBudget,
+  setApproval,
+  setApprover,
+  setBudget,
+  type TreasuryV5,
+  type V5State,
+} from "../lib/treasuryV5";
+import {
+  outcomeOf,
+  pendingMsg,
+  refuseHold,
+  refuseProblem,
+  releaseHold,
+  releaseProblem,
+  type DeskOutcome,
+} from "../lib/holdDesk";
 import { NETWORK_LABEL, shortAddr } from "../config";
 import { getContractXlmBalance, getXlmBalance } from "../lib/funding";
 import {
@@ -69,6 +100,16 @@ import {
 const fail = (msg: string): ActionOutcome => ({ ok: false, msg });
 const invalid = (msg: string): ActionOutcome => ({ ok: false, msg, validation: true });
 
+/** UNIX seconds, `hours` from now — when a budget given now runs out. */
+const untilIn = (hours: number): bigint => BigInt(Math.floor(Date.now() / 1000) + Math.round(hours * 3600));
+
+/** Why `agent` cannot be given a budget on this v5 treasury, in the owner's words; null when
+ *  it can. */
+function budgetProblem(five: V5State, agent: string, payees: string[]): string | null {
+  const block = budgetBlock(agent, payees, five, Math.floor(Date.now() / 1000));
+  return block ? budgetBlockMsg(block) : null;
+}
+
 export function TreasuryProvider({ children }: { children: React.ReactNode }) {
   const { toast } = useToast();
 
@@ -79,6 +120,9 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<EunomiaState | null>(null);
   const [lifecycle, setLifecycle] = useState<Lifecycle | null>(null);
   const [legacy, setLegacy] = useState(false);
+  // The v5 picture of the open treasury: its agents' budgets, what is held for approval, who
+  // else may answer. null on a v4 treasury, which has none of it.
+  const [v5, setV5] = useState<V5State | null>(null);
   const [walletXlm, setWalletXlm] = useState<number | null | undefined>(undefined);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<Busy>(null);
@@ -94,6 +138,7 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
     setState(null);
     setLifecycle(null);
     setLegacy(false);
+    setV5(null);
     setWalletXlm(undefined);
     setRegistryIds([]);
     setLocalIds(address ? listTreasuries(address) : []);
@@ -124,8 +169,12 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
     if (opts?.markLoading !== false) setLoading(true);
     try {
       const t = makeTreasury(id, await executorFor(addr));
-      const [st, ours] = await Promise.all([readState(t), runsTreasuryCode(id)]);
+      // Which treasury this is comes from the code it runs, read once: null is code that is
+      // not ours, 4 and 5 are the two versions the app drives.
+      const [st, code] = await Promise.all([readState(t), contractWasmHash(id)]);
       if (stale()) return;
+      const version = codeVersionOf(code);
+      const ours = version !== null;
       // The chain, not the registry, decides whose treasury this is — and the code it runs
       // decides whether its answer can be believed. This app adopts the newest registered
       // treasury on a fresh device, so without these checks one signature on a zero-value
@@ -140,6 +189,7 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
       if (refusal) {
         setState(null);
         setLifecycle(null);
+        setV5(null);
         console.error("[treasury] refusing", id, ours ? `— admin is ${st.admin}, not ${addr}` : "— not the shipped treasury code");
         toast("error", refusal);
         // Refused is final, so it must not stay the active treasury: left in place it kept
@@ -152,6 +202,19 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       setState(st);
+      if (version === 5) {
+        // v5 has no single Leash to read: every agent has a budget of its own. The pages
+        // written for v4 are given what they can show truthfully — paused or not, and the
+        // monthly figures — and no session, because no one agent is "the" spender here and
+        // the owner can pay alongside all of them.
+        const five = await readV5State(readOnlyV5(id));
+        if (stale()) return;
+        setV5(five);
+        setLifecycle({ paused: five.paused, session: null, v4: five.limits });
+        setLegacy(false);
+        return;
+      }
+      setV5(null);
       // One probe decides v3 vs legacy: pre-M2 treasuries have no get_session/is_paused.
       const lc = await readLifecycle(t);
       if (stale()) return;
@@ -161,6 +224,7 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
       if (stale()) return;
       setState(null);
       setLifecycle(null);
+      setV5(null);
       // The message below is deliberately vague; the reason is not. Without this, a client
       // that could not even build its source account looked identical to a treasury that
       // genuinely is not on chain.
@@ -474,7 +538,11 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
       setBusy("spend");
       toast("info", tx("Sending payment — confirm in your wallet…", "Ödeme gönderiliyor — cüzdanında onayla…"));
       try {
-        const res = await pay(makeTreasury(treasuryId, await executorFor(address)), BigInt(Date.now()), to.trim(), amt.value);
+        // v5's `pay` names who is paying; the owner pays as themselves, inside the same limits.
+        const executor = await executorFor(address);
+        const res = v5
+          ? await payAsOwner(makeTreasuryV5(treasuryId, executor), address, BigInt(Date.now()), to.trim(), toStroops(amt.value))
+          : await pay(makeTreasury(treasuryId, executor), BigInt(Date.now()), to.trim(), amt.value);
         if (res.ok) {
           void logActivity({ walletAddress: address, treasuryId, action: "pay", txHash: res.hash, amountXlm: amt.value });
           const msg = tx("Payment sent ✓", "Ödeme gönderildi ✓");
@@ -498,7 +566,7 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
         setBusy(null);
       }
     },
-    [address, treasuryId, sessionActive, bump, loadState, toast],
+    [address, treasuryId, sessionActive, v5, bump, loadState, toast],
   );
 
   const startLeash = useCallback(
@@ -527,11 +595,16 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
           ),
         );
       }
+      // On v5 the same request is a budget for this agent; the others keep theirs.
+      const problem = v5 ? budgetProblem(v5, externalKey, []) : null;
+      if (problem) return invalid(problem);
       setBusy("session");
       toast("info", tx("Authorising your agent's key — confirm in your wallet…", "Ajanın anahtarı yetkilendiriliyor — cüzdanında onayla…"));
       try {
-        const t = makeTreasury(treasuryId, await executorFor(address));
-        const res = await registerAgentKey(t, externalKey, capV.value, hoursV.value);
+        const executor = await executorFor(address);
+        const res = v5
+          ? await setBudget(makeTreasuryV5(treasuryId, executor), externalKey, untilIn(hoursV.value), toStroops(capV.value), [])
+          : await registerAgentKey(makeTreasury(treasuryId, executor), externalKey, capV.value, hoursV.value);
         if (res.ok) {
           void logActivity({ walletAddress: address, treasuryId, action: "session_start", txHash: res.hash });
           const msg = tx(
@@ -553,7 +626,7 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
         setBusy(null);
       }
     },
-    [address, treasuryId, loadState, toast],
+    [address, treasuryId, v5, loadState, toast],
   );
 
   // Everything an agent's key needs, from one button: its account, the two kinds of payee
@@ -589,6 +662,8 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
             "Bu kendi cüzdanının adresi — komutun ajan için yazdığı adresi yapıştır.",
           ),
         );
+      const problem = v5 ? budgetProblem(v5, agent, []) : null;
+      if (problem) return invalid(problem);
       setBusy("session");
       let steps: SetupStep[] = [];
       const mark = (id: string, status: SetupStep["status"]) => {
@@ -597,7 +672,8 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
       };
       let current = "";
       try {
-        const t = makeTreasury(treasuryId, await executorFor(address));
+        const executor = await executorFor(address);
+        const t = makeTreasury(treasuryId, executor);
         const ownerIsWallet = !isValidContractId(address);
         const [accountExists, agentIsPayee, catalog] = await Promise.all([
           agentAccountExists(agent),
@@ -632,7 +708,10 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
             rememberPayee(treasuryId, step.address);
             void logActivity({ walletAddress: address, treasuryId, action: "whitelist" });
           } else {
-            const res = await registerAgentKey(t, agent, capV.value, hoursV.value);
+            // v5: the agent's own budget, beside whatever the other agents hold.
+            const res = v5
+              ? await setBudget(makeTreasuryV5(treasuryId, executor), agent, untilIn(hoursV.value), toStroops(capV.value), [])
+              : await registerAgentKey(t, agent, capV.value, hoursV.value);
             if (!res.ok) throw new Error(`Blocked: ${res.errorMessage}`);
             leashHash = res.hash;
             void logActivity({ walletAddress: address, treasuryId, action: "session_start", txHash: res.hash });
@@ -667,7 +746,7 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
         setBusy(null);
       }
     },
-    [address, treasuryId, bump, loadState, refreshWalletXlm, toast],
+    [address, treasuryId, v5, bump, loadState, refreshWalletXlm, toast],
   );
 
   // An agent's budget request (eunomia-mcp request_budget), approved with one signature. The
@@ -676,12 +755,17 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
     async (r: BudgetRequest): Promise<ActionOutcome> => {
       if (!address || !treasuryId) return fail(tx("No treasury open.", "Açık kasa yok."));
       if (r.treasury !== treasuryId) return invalid(tx("This request is for a different treasury — open that one first.", "Bu istek başka bir kasa için — önce onu aç."));
+      const problem = v5 ? budgetProblem(v5, r.agent, r.payees) : null;
+      if (problem) return invalid(problem);
       setBusy("session");
       toast("info", tx("Approving the agent's budget — confirm in your wallet…", "Ajanın bütçesi onaylanıyor — cüzdanında onayla…"));
       try {
-        const t = makeTreasury(treasuryId, await executorFor(address));
+        const executor = await executorFor(address);
         const validUntil = BigInt(Math.floor(Date.now() / 1000) + r.hours * 3600);
-        const res = await setTaskBudget(t, r.agent, validUntil, r.limit, r.payees);
+        // The same request on either version: v4 has one Leash to give, v5 a budget per agent.
+        const res = v5
+          ? await setBudget(makeTreasuryV5(treasuryId, executor), r.agent, validUntil, r.limit, r.payees)
+          : await setTaskBudget(makeTreasury(treasuryId, executor), r.agent, validUntil, r.limit, r.payees);
         if (res.ok) {
           void logActivity({ walletAddress: address, treasuryId, action: "session_start", txHash: res.hash });
           const msg = tx(
@@ -703,11 +787,21 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
         setBusy(null);
       }
     },
-    [address, treasuryId, loadState, toast],
+    [address, treasuryId, v5, loadState, toast],
   );
 
   const revokeLeash = useCallback(async (): Promise<ActionOutcome> => {
     if (!address || !treasuryId) return fail(tx("No treasury open.", "Açık kasa yok."));
+    // v5 has no one Leash to revoke: which agent loses its budget has to be said
+    // (revokeAgentBudget), or all of them (revokeAllBudgets).
+    if (v5) {
+      return invalid(
+        tx(
+          "This treasury gives each agent its own budget — choose the agent whose budget to take away.",
+          "Bu kasada her ajanın kendi bütçesi var — bütçesi geri alınacak ajanı seç.",
+        ),
+      );
+    }
     setBusy("revoke");
     toast("info", tx("Revoking the Leash — confirm in your wallet…", "Ajanın yetkisi iptal ediliyor — cüzdanında onayla…"));
     try {
@@ -730,7 +824,7 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setBusy(null);
     }
-  }, [address, treasuryId, loadState, toast]);
+  }, [address, treasuryId, v5, loadState, toast]);
 
   const togglePause = useCallback(async (): Promise<ActionOutcome> => {
     if (!address || !treasuryId || !lifecycle) return fail(tx("No treasury open.", "Açık kasa yok."));
@@ -905,6 +999,245 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
     [address, treasuryId, loadState, toast],
   );
 
+  // ---- treasury v5 ------------------------------------------------------------------
+  // One shape for every v5 action. Each has validated its input before it gets here, so from
+  // here it is: lock, say what is being signed, sign, say how it went, read the treasury again.
+  const runV5 = useCallback(
+    async (
+      key: Busy,
+      pending: string,
+      act: (t: TreasuryV5, owner: string, five: V5State) => Promise<DeskOutcome>,
+    ): Promise<ActionOutcome> => {
+      if (!address || !treasuryId || !v5) return fail(tx("No treasury open.", "Açık kasa yok."));
+      setBusy(key);
+      toast("info", pending);
+      try {
+        const out = await act(makeTreasuryV5(treasuryId, await executorFor(address)), address, v5);
+        if (out.ok) {
+          toast("success", out.msg, out.hash ? { hash: out.hash } : undefined);
+          bump();
+          await loadState(treasuryId, address);
+        } else {
+          toast("error", out.msg);
+        }
+        return out;
+      } catch (e) {
+        const msg = sendErr(e);
+        toast("error", msg);
+        return fail(msg);
+      } finally {
+        setBusy(null);
+      }
+    },
+    [address, treasuryId, v5, bump, loadState, toast],
+  );
+
+  // What every v5 action answers on a treasury that is not one (or with none open).
+  const v5Missing = useCallback((): ActionOutcome | null => {
+    if (!address || !treasuryId) return fail(tx("No treasury open.", "Açık kasa yok."));
+    if (!v5) {
+      return invalid(
+        tx(
+          "This treasury is an earlier version — it has no agent budgets and no held payments.",
+          "Bu kasa eski bir sürüm — ajan bütçesi ve bekleyen ödeme yok.",
+        ),
+      );
+    }
+    return null;
+  }, [address, treasuryId, v5]);
+
+  const setAgentBudget = useCallback(
+    async (agent: string, cap: string, hours: string, payees: string[]): Promise<ActionOutcome> => {
+      const missing = v5Missing();
+      if (missing || !v5) return missing ?? fail("");
+      const a = agent.trim();
+      if (!isValidAgentKey(a)) {
+        return invalid(
+          tx(
+            "That is not a Stellar public key (G…, 56 characters) — copy it from `eunomia-mcp init`.",
+            "Bu bir Stellar adresi değil (G…, 56 karakter) — `eunomia-mcp init` komutunun yazdığı adresi kopyala.",
+          ),
+        );
+      }
+      const capV = parseXlmAmount(cap, "session cap");
+      if (!capV.ok) return invalid(capV.msg);
+      const hoursV = parseXlmAmount(hours, "duration");
+      if (!hoursV.ok) return invalid(hoursV.msg);
+      const list = [...new Set(payees.map((p) => p.trim()).filter(Boolean))];
+      if (list.some((p) => !isValidPaymentDest(p) && !isValidContractId(p))) {
+        return invalid(tx("One of the payees is not a Stellar address (G… or C…).", "Alıcılardan biri Stellar adresi değil (G… ya da C…)."));
+      }
+      const problem = budgetProblem(v5, a, list);
+      if (problem) return invalid(problem);
+      return runV5(
+        "budget",
+        tx("Setting the agent's budget — confirm in your wallet…", "Ajanın bütçesi ayarlanıyor — cüzdanında onayla…"),
+        async (t) =>
+          outcomeOf(
+            await setBudget(t, a, untilIn(hoursV.value), toStroops(capV.value), list),
+            tx("Budget set ✓ — the agent can pay inside it.", "Bütçe ayarlandı ✓ — ajan bunun içinde ödeme yapabilir."),
+          ),
+      );
+    },
+    [v5, v5Missing, runV5],
+  );
+
+  const revokeAgentBudget = useCallback(
+    async (agent: string): Promise<ActionOutcome> => {
+      const missing = v5Missing();
+      if (missing || !v5) return missing ?? fail("");
+      const a = agent.trim();
+      if (!v5.agents.some((b) => b.agent === a)) {
+        return invalid(tx("That address has no budget on this treasury.", "Bu adresin bu kasada bütçesi yok."));
+      }
+      return runV5(
+        "revoke",
+        tx("Taking the agent's budget away — confirm in your wallet…", "Ajanın bütçesi geri alınıyor — cüzdanında onayla…"),
+        async (t) =>
+          outcomeOf(
+            await revokeBudget(t, a),
+            tx(
+              "Budget taken away ✓ — that agent can no longer pay, and its waiting payments were dropped.",
+              "Bütçe geri alındı ✓ — bu ajan artık ödeyemez, bekleyen ödemeleri de düştü.",
+            ),
+          ),
+      );
+    },
+    [v5, v5Missing, runV5],
+  );
+
+  const revokeAllBudgets = useCallback(async (): Promise<ActionOutcome> => {
+    const missing = v5Missing();
+    if (missing) return missing;
+    return runV5(
+      "revoke",
+      tx("Taking every agent's budget away — confirm in your wallet…", "Bütün ajanların bütçesi geri alınıyor — cüzdanında onayla…"),
+      async (t) =>
+        outcomeOf(
+          await revokeAll(t),
+          tx(
+            "Every budget taken away ✓ — only your wallet can move money now.",
+            "Bütün bütçeler geri alındı ✓ — artık yalnız senin cüzdanın para oynatabilir.",
+          ),
+        ),
+    );
+  }, [v5Missing, runV5]);
+
+  const updateApproval = useCallback(
+    async (r: { askEnabled: boolean; askAbove: string; askNewPayee: boolean }): Promise<ActionOutcome> => {
+      const missing = v5Missing();
+      if (missing) return missing;
+      // Blank and zero both mean "no amount": with asking on, that asks for every payment.
+      const above = parseOptionalXlmAmount(r.askAbove, "amount");
+      if (!above.ok) return invalid(above.msg);
+      const rules = { askEnabled: r.askEnabled, askAbove: toStroops(above.value), askNewPayee: r.askNewPayee };
+      return runV5(
+        "approval",
+        tx("Updating when you are asked — confirm in your wallet…", "Ne zaman sorulacağı güncelleniyor — cüzdanında onayla…"),
+        async (t) =>
+          outcomeOf(
+            await setApproval(t, rules),
+            tx("Updated ✓ — effective from the next payment.", "Güncellendi ✓ — bir sonraki ödemeden itibaren geçerli."),
+          ),
+      );
+    },
+    [v5Missing, runV5],
+  );
+
+  const nameApprover = useCallback(
+    async (approver: string): Promise<ActionOutcome> => {
+      const missing = v5Missing();
+      if (missing || !v5) return missing ?? fail("");
+      const a = approver.trim();
+      if (!isValidAgentKey(a) && !isValidContractId(a)) {
+        return invalid(tx("That is not a Stellar address (G… or C…).", "Bu bir Stellar adresi değil (G… ya da C…)."));
+      }
+      const block = approverBlock(a, v5);
+      if (block) return invalid(approverBlockMsg(block));
+      return runV5(
+        "approver",
+        tx("Naming the second approver — confirm in your wallet…", "İkinci onaylayıcı belirleniyor — cüzdanında onayla…"),
+        async (t) =>
+          outcomeOf(
+            await setApprover(t, a),
+            tx(
+              `Second approver set ✓ — ${shortAddr(a)} can release payments to approved payees, decline, and pause.`,
+              `İkinci onaylayıcı belirlendi ✓ — ${shortAddr(a)} onaylı alıcılara giden ödemeleri onaylar, reddeder, kasayı durdurur.`,
+            ),
+          ),
+      );
+    },
+    [v5, v5Missing, runV5],
+  );
+
+  const removeApprover = useCallback(async (): Promise<ActionOutcome> => {
+    const missing = v5Missing();
+    if (missing || !v5) return missing ?? fail("");
+    if (!v5.approver) return invalid(tx("This treasury has no second approver.", "Bu kasanın ikinci onaylayıcısı yok."));
+    return runV5(
+      "approver",
+      tx("Removing the second approver — confirm in your wallet…", "İkinci onaylayıcı kaldırılıyor — cüzdanında onayla…"),
+      async (t) =>
+        outcomeOf(await clearApprover(t), tx("Second approver removed ✓", "İkinci onaylayıcı kaldırıldı ✓")),
+    );
+  }, [v5, v5Missing, runV5]);
+
+  const approveHeld = useCallback(
+    async (id: bigint, opts: { addPayee: boolean; pasted?: string }): Promise<ActionOutcome> => {
+      const missing = v5Missing();
+      if (missing || !v5) return missing ?? fail("");
+      const problem = releaseProblem(address, v5, id, opts);
+      if (problem) return invalid(problem);
+      return runV5("hold", pendingMsg("release"), (t, owner, five) => releaseHold(t, owner, five, id, opts));
+    },
+    [address, v5, v5Missing, runV5],
+  );
+
+  const declineHeld = useCallback(
+    async (id: bigint): Promise<ActionOutcome> => {
+      const missing = v5Missing();
+      if (missing || !v5) return missing ?? fail("");
+      const problem = refuseProblem(address, v5, id);
+      if (problem) return invalid(problem);
+      return runV5("hold", pendingMsg("decline"), (t, owner, five) => refuseHold(t, owner, five, id));
+    },
+    [address, v5, v5Missing, runV5],
+  );
+
+  const keepAlive = useCallback(
+    async (payees: string[], escrows: bigint[] = []): Promise<ActionOutcome> => {
+      const missing = v5Missing();
+      if (missing) return missing;
+      const batches = bumpBatches([...new Set(payees.map((p) => p.trim()).filter(Boolean))], escrows);
+      return runV5(
+        "keep",
+        batches.length > 1
+          ? tx(
+              `Extending the treasury's lifetime — ${batches.length} confirmations in your wallet…`,
+              `Kasanın ömrü uzatılıyor — cüzdanında ${batches.length} onay…`,
+            )
+          : tx("Extending the treasury's lifetime — confirm in your wallet…", "Kasanın ömrü uzatılıyor — cüzdanında onayla…"),
+        async (t) => {
+          let hash: string | undefined;
+          for (const b of batches) {
+            const res = await bumpLifetime(t, b.payees, b.escrows);
+            if (!res.ok) return outcomeOf(res, "");
+            hash = res.hash;
+          }
+          return {
+            ok: true,
+            msg: tx(
+              "Extended ✓ — the treasury and its approved payees are kept for as long as the network allows.",
+              "Uzatıldı ✓ — kasa ve onaylı alıcıları ağın izin verdiği en uzun süre saklanacak.",
+            ),
+            hash,
+          };
+        },
+      );
+    },
+    [v5Missing, runV5],
+  );
+
   // Catch-up registration for a treasury whose deploy-time registration was skipped.
   const registerActive = useCallback(async (): Promise<ActionOutcome> => {
     if (!address || !treasuryId) return fail(tx("No treasury open.", "Açık kasa yok."));
@@ -935,6 +1268,7 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
       setState(null);
       setLifecycle(null);
       setLegacy(false);
+      setV5(null);
       syncLocalIds(address);
       bump();
     },
@@ -954,6 +1288,7 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
         setTreasuryIdState(next);
         setState(null);
         setLifecycle(null);
+        setV5(null);
       } else {
         setActiveTreasury(address, id);
         clearTreasuryId(address);
@@ -995,6 +1330,16 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
     updateMonthly,
     capPayee,
     registerActive,
+    v5,
+    setAgentBudget,
+    revokeAgentBudget,
+    revokeAllBudgets,
+    updateApproval,
+    nameApprover,
+    removeApprover,
+    approveHeld,
+    declineHeld,
+    keepAlive,
     switchTreasury,
     forgetTreasury,
     creatingNew,
