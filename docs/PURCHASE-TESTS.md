@@ -21,6 +21,9 @@ real product in the buyer's hands, with nobody signing on any other chain?
 | Paid on Stellar | 0.53 USDC, one classic payment with the order's memo. [`0b479e09…05aa`](https://stellar.expert/explorer/public/tx/0b479e09abfe79855b253fa8faef2dd86716700199bf88868ae60a74165705aa), network fee 100 stroops |
 | Delivered on Base | 0.52 USDC to the seller's address. [`0x4128ec6d…46c6`](https://basescan.org/tx/0x4128ec6d48c04e72edf758c43fc1e1fc9dad87abe35add67f292b4332f7a46c6) |
 | Gift code | Delivered in the order itself, valid until December 2036: `TAP6-••••••-••••` |
+| Redeemed | Eleven minutes later, by the buyer in their own Amazon.com.tr account: 25.00 TL of balance |
+
+![Amazon.com.tr after the code was entered: 25,00 TL added, new gift card balance 25,00 TL](screenshots/sow3/purchase-1-balance-added.png)
 
 **The clock (UTC, 17 December):**
 
