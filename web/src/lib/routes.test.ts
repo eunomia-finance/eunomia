@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hashForView, isAppPage, viewFromHash } from "./routes";
+import { approveHash, approveTarget, canonicalHash, hashForView, isAppPage, viewFromHash } from "./routes";
 
 describe("viewFromHash", () => {
   it("maps each app page", () => {
@@ -42,3 +42,38 @@ describe("isAppPage", () => {
   });
 });
 
+
+describe("the public usage page", () => {
+  it("has an address of its own and is not one of the app's pages", () => {
+    expect(viewFromHash("#usage")).toBe("usage");
+    expect(hashForView("usage")).toBe("usage");
+    expect(isAppPage("usage")).toBe(false);
+    expect(viewFromHash("#usages")).toBe("landing");
+  });
+});
+
+describe("the approvals page and the approver's door", () => {
+  const ID = "CBZHAQ2VFVIQR4ZY467ZK6KLEVVYX5ABGEUFEYXFOLG7NPIVIGXNYQWR";
+  it("has the approvals page among the owner's pages", () => {
+    expect(viewFromHash("#approvals")).toBe("approvals");
+    expect(isAppPage("approvals")).toBe(true);
+  });
+  it("opens #approve/<id> as the approver's view, which is not an owner's page", () => {
+    expect(viewFromHash(`#approve/${ID}`)).toBe("approve");
+    expect(viewFromHash("#approve")).toBe("approve");
+    expect(isAppPage("approve")).toBe(false);
+    expect(viewFromHash("#approver")).toBe("landing");
+  });
+  it("reads the treasury the link names, and nothing that is not a contract id", () => {
+    expect(approveTarget(`#approve/${ID}`)).toBe(ID);
+    expect(approveTarget("#approve")).toBeNull();
+    expect(approveTarget("#approve/GBGH")).toBeNull();
+    expect(approveTarget(`#approve/${ID}x`)).toBeNull();
+  });
+  it("keeps the id in the address bar and drops what is not one", () => {
+    expect(canonicalHash(`#approve/${ID}`)).toBe(approveHash(ID));
+    expect(canonicalHash("#approve/nonsense")).toBe("approve");
+    expect(canonicalHash("#workspace")).toBe("overview");
+    expect(canonicalHash("#nope")).toBe("");
+  });
+});

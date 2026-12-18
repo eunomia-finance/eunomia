@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import PrismLanding from "./components/prism/PrismLanding";
 import FeedbackButton from "./components/FeedbackButton";
 import { logFunnel } from "./lib/funnel";
-import { hashForView, viewFromHash, type View } from "./lib/routes";
+import { canonicalHash, hashForView, viewFromHash, type View } from "./lib/routes";
 import { ToastProvider } from "./state/toast";
 import { TreasuryProvider } from "./state/treasury";
 
@@ -30,11 +30,15 @@ function lazyWithReload<T extends ComponentType<any>>(factory: () => Promise<{ d
 // The shell pulls in the wallet kit (via WalletChip) — lazy keeps the landing bundle light.
 const AppShell = lazyWithReload(() => import("./components/shell/AppShell"));
 const ShellRouter = lazyWithReload(() => import("./components/shell/ShellRouter"));
+// The public usage page: the landing page's sibling, outside the shell and its providers.
+const UsagePage = lazyWithReload(() => import("./components/usage/UsagePage"));
 
 // Keep the address bar canonical: legacy hashes (#workspace) and unknown ones rewrite
 // to what actually rendered, so a copied link always reproduces the same view.
-function normalizeHash(v: View) {
-  const want = hashForView(v);
+// The approver's door carries a treasury id after its name (`#approve/<id>`), which is the
+// page itself — canonicalHash keeps it where a view's bare name would drop it.
+function normalizeHash() {
+  const want = canonicalHash(window.location.hash);
   if (window.location.hash.slice(1) !== want) {
     window.history.replaceState(null, "", want ? `#${want}` : window.location.pathname + window.location.search);
   }
@@ -47,13 +51,13 @@ export default function App() {
   // and deploys can be read as a fraction of who actually arrived.
   useEffect(() => {
     logFunnel({ event: "page_view" });
-    normalizeHash(viewFromHash(window.location.hash));
+    normalizeHash();
   }, []);
 
   useEffect(() => {
     const onHash = () => {
       const v = viewFromHash(window.location.hash);
-      normalizeHash(v);
+      normalizeHash();
       setView(v);
       window.scrollTo({ top: 0, behavior: "auto" });
     };
@@ -79,6 +83,12 @@ export default function App() {
             transition={{ duration: 0.4, ease: [0.2, 0.7, 0.3, 1] }}
           >
             <PrismLanding onEnter={() => go("overview")} />
+          </motion.div>
+        ) : view === "usage" ? (
+          <motion.div key="usage" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
+            <Suspense fallback={null}>
+              <UsagePage onEnter={() => go("overview")} onHome={() => go("landing")} />
+            </Suspense>
           </motion.div>
         ) : (
           // One key for the whole app — the shell persists across page switches; only

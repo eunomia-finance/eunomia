@@ -1,0 +1,245 @@
+/* ============================================================================
+   The Approvals page: a queue on the left, the selected item's file in the middle, the
+   rules on the right. Sizes, spacing and radii are those of the approved mock
+   (direction B; the phone file is direction C's sheet). Colours are the shell's own
+   tokens (shell.css): --green is the gold fill, --fill what a bar is filled with, and
+   `.is-contrast` the one card that takes the other theme's surface.
+
+   Motion: three easings and no more. Things land (LAND), a pressed control answers
+   with a small overshoot (POP), and nothing changes state by opacity alone.
+   ========================================================================== */
+.apv{
+  --e-land: cubic-bezier(0.16, 1, 0.3, 1);
+  --e-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --e-leave: cubic-bezier(0.7, 0, 0.84, 0);
+  padding-bottom:72px; /* room for the feedback pill, as .page has */
+}
+.apv button{ font-family:inherit; }
+.apv .num{ font-family:var(--code); font-variant-numeric:tabular-nums; }
+.apv__eyebrow{ font:500 11px/1.2 var(--body); letter-spacing:.09em; text-transform:uppercase; color:var(--ink-2); }
+
+.apv__grid{
+  /* The mock's 392 / 1fr / 304 on its 1320 column; the app's column is 64 narrower, and the
+     file is the part that must not lose it. */
+  display:grid; grid-template-columns:minmax(300px,388px) minmax(0,1fr) minmax(250px,292px);
+  gap:16px; align-items:start;
+}
+
+/* ---- the queue ------------------------------------------------------------------ */
+.apv__qhead{ display:flex; justify-content:space-between; align-items:baseline; margin:6px 4px 16px; }
+.apv__qhead h2{ margin:0; font:400 31px/1 var(--display); letter-spacing:-.015em; color:var(--ink); }
+.apv__qhead span{ font:400 13px/1 var(--body); color:var(--ink-2); }
+.apv__q{ display:flex; flex-direction:column; gap:8px; list-style:none; margin:0; padding:0; }
+.apv__qi{
+  width:100%; text-align:left; cursor:pointer;
+  border-radius:14px; padding:16px 18px; background:var(--surface); border:1px solid var(--line); color:var(--ink);
+  display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 12px;
+  transition:transform .16s var(--e-pop), border-color .18s ease;
+}
+.apv__qi:hover{ border-color:var(--ink-2); }
+.apv__qi:active{ transform:scale(.985); }
+.apv__qi:focus-visible{ outline:2px solid var(--green); outline-offset:2px; }
+.apv__qi.is-contrast{ border-color:transparent; }
+.apv__qi b{ font:400 17.5px/1.3 var(--display); min-width:0; text-wrap:pretty; }
+.apv__qi .apv__when{ font:400 12px/1.4 var(--body); color:var(--ink-2); text-align:right; white-space:nowrap; }
+.apv__qi .apv__who{ font:400 13px/1.4 var(--body); color:var(--ink-2); }
+.apv__qi .apv__amt{ font:500 17px/1.3 var(--code); text-align:right; font-variant-numeric:tabular-nums; }
+
+.apv__done{ margin-top:22px; padding:0 4px; }
+.apv__kv{
+  display:flex; justify-content:space-between; align-items:baseline; gap:16px;
+  padding:11px 0; border-bottom:1px solid var(--line); font:400 14.5px/1.3 var(--body); color:var(--ink);
+}
+.apv__kv:last-child{ border-bottom:0; }
+.apv__kv .num{ font-size:14px; }
+.apv__done .apv__kv{ font-size:13.5px; color:var(--ink-2); }
+
+/* ---- the file ------------------------------------------------------------------- */
+.apv__card{ background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:22px 24px; color:var(--ink); }
+.apv__file{ padding:30px 34px 26px; border-radius:18px; min-height:742px; display:flex; flex-direction:column; }
+.apv__file.is-empty{ min-height:300px; }
+.apv__land{ display:flex; flex-direction:column; flex:1; animation:apv-land .32s var(--e-land) both; }
+@keyframes apv-land{ from{ opacity:0; transform:translateY(10px); } to{ opacity:1; transform:none; } }
+.apv__top{ display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.apv__tag{
+  display:inline-block; padding:5px 9px; border-radius:100px; white-space:nowrap;
+  font:600 10.5px/1 var(--body); letter-spacing:.06em; text-transform:uppercase;
+  box-shadow:inset 0 0 0 1px var(--line); color:var(--ink-2);
+}
+.apv__tag--gold{ background:var(--green); color:#16291f; box-shadow:none; }
+.apv__tag--red{ color:var(--red); box-shadow:inset 0 0 0 1px var(--red); }
+.apv__huge{ font:400 92px/.95 var(--display); letter-spacing:-.035em; margin:18px 0 26px; color:var(--ink); }
+.apv__huge small{ font:400 22px/1 var(--body); color:var(--ink-2); margin-left:12px; letter-spacing:0; }
+.apv__h3{ font:400 46px/1.02 var(--display); letter-spacing:-.025em; margin:14px 0 10px; text-wrap:balance; color:var(--ink); }
+.apv__sub{ font:400 16px/1.4 var(--body); color:var(--ink-2); }
+
+.apv__flow{ display:grid; grid-template-columns:minmax(0,1fr) 34px minmax(0,1.5fr); align-items:stretch; margin-bottom:26px; }
+.apv__flow > div{ padding:14px 16px; border-radius:12px; background:var(--bg); border:1px solid var(--line); min-width:0; }
+.apv__flow > div b{ display:block; font:400 17px/1.3 var(--display); }
+.apv__flow > div span{ display:block; margin-top:4px; font:400 11.5px/1.4 var(--code); color:var(--ink-2); }
+.apv__flow > div span.is-addr{ word-break:break-all; color:var(--ink); }
+.apv__flow > i{ font-style:normal; display:grid; place-items:center; color:var(--ink-2); font-size:18px; }
+
+.apv__sec{ padding:18px 0; border-top:1px solid var(--line); }
+.apv__sec p{ margin:9px 0 0; font:400 15px/1.55 var(--body); max-width:62ch; text-wrap:pretty; }
+.apv__sec p.is-quiet{ font-size:13.5px; color:var(--ink-2); }
+.apv__sec ul{ margin:9px 0 0; padding:0 0 0 18px; font:400 14px/1.55 var(--body); color:var(--ink-2); }
+.apv__bar{ display:grid; grid-template-columns:150px minmax(0,1fr) minmax(150px,auto); gap:16px; align-items:center; margin-top:14px; font:400 13.5px/1.3 var(--body); }
+.apv__bar .num{ text-align:right; font-size:13px; white-space:nowrap; }
+.apv__bar.is-over .num{ color:var(--red); }
+.apv__track{ height:10px; border-radius:100px; background:var(--bg); box-shadow:inset 0 0 0 1px var(--line); overflow:hidden; display:flex; }
+.apv__track u, .apv__track s{ display:block; height:100%; transition:width .6s var(--e-land); }
+.apv__track u{ background:var(--fill); }
+.apv__track s{ background:repeating-linear-gradient(135deg, var(--green) 0 5px, color-mix(in oklab, var(--green) 55%, transparent) 5px 9px); }
+.apv__bar.is-over .apv__track s{ background:repeating-linear-gradient(135deg, var(--red) 0 5px, color-mix(in oklab, var(--red) 45%, transparent) 5px 9px); }
+
+.apv__bill{ margin-top:30px; border-top:1px solid var(--line); }
+.apv__bill .apv__kv{ font-size:15.5px; padding:14px 0; }
+.apv__bill .apv__kv .num{ font-size:15px; }
+.apv__total{ display:flex; justify-content:space-between; align-items:baseline; margin-top:18px; gap:16px; }
+.apv__total span{ font:400 15.5px/1 var(--body); }
+.apv__total strong{ font:500 46px/1 var(--code); letter-spacing:-.03em; }
+.apv__total strong small{ font:400 15px/1 var(--body); color:var(--ink-2); margin-left:8px; letter-spacing:0; }
+.apv__fine{ margin:18px 0 0; font:400 13.5px/1.55 var(--body); color:var(--ink-2); text-wrap:pretty; max-width:62ch; }
+
+.apv__addr{ font:400 12.5px/1.5 var(--code); word-break:break-all; color:var(--ink); padding:12px 14px; border-radius:12px; background:var(--bg); border:1px solid var(--line); }
+.apv__field{
+  width:100%; box-sizing:border-box; height:44px; padding:0 14px; margin-top:10px; border-radius:10px;
+  border:1px solid var(--line); background:var(--field);
+}
+.shell .apv input.apv__field{ font-family:var(--code); font-size:13px; color:var(--ink); }
+.apv__field:focus{ outline:2px solid var(--green); outline-offset:1px; }
+.apv__field.is-wrong{ border-color:var(--red); }
+.apv__hint, .apv__sec p.apv__hint{ margin:8px 0 0; font:400 12.5px/1.5 var(--body); color:var(--ink-2); }
+.apv__hint.is-wrong, .apv__sec p.apv__hint.is-wrong{ color:var(--red); }
+.apv__sec p.apv__addr{ font:400 12.5px/1.5 var(--code); max-width:none; }
+.apv__choice{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; margin-top:12px; }
+.apv__choice button{
+  text-align:left; cursor:pointer; background:none; color:var(--ink);
+  padding:12px 13px; border-radius:12px; border:1px solid var(--line); font:400 13px/1.35 var(--body);
+  transition:transform .16s var(--e-pop), border-color .18s ease;
+}
+.apv__choice button:active{ transform:scale(.98); }
+.apv__choice button b{ display:block; font:500 13.5px/1.3 var(--body); margin-bottom:3px; }
+.apv__choice button span{ color:var(--ink-2); font-size:12px; }
+.apv__choice button.is-on{ border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink); }
+
+.apv__foot{ margin-top:auto; padding-top:20px; border-top:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:16px; }
+.apv__foot > span{ font:400 13px/1.45 var(--body); color:var(--ink-2); max-width:34ch; }
+.apv__foot > div{ display:flex; gap:10px; flex:none; }
+
+.apv__btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px; height:44px; padding:0 20px;
+  border-radius:100px; border:0; cursor:pointer; font:600 14px/1 var(--body); white-space:nowrap;
+  transition:transform .16s var(--e-pop), background .18s ease;
+}
+.apv__btn:hover{ transform:translateY(-1px); }
+.apv__btn:active{ transform:translateY(0) scale(.97); }
+.apv__btn:focus-visible{ outline:2px solid var(--ink); outline-offset:2px; }
+.apv__btn:disabled{ cursor:default; transform:none; }
+.apv__btn--gold{ background:var(--green); color:#16291f; }
+.apv__btn--gold:disabled{ background:color-mix(in oklab, var(--green) 45%, var(--surface)); color:color-mix(in oklab, #16291f 45%, var(--surface)); }
+.apv__btn--ghost{ background:transparent; color:var(--ink); box-shadow:inset 0 0 0 1px var(--line); }
+.apv__btn--ghost:hover{ background:var(--raise); }
+.apv__btn--ghost:disabled{ color:var(--ink-2); background:transparent; }
+.apv__btn--stop{ background:transparent; color:var(--red); box-shadow:inset 0 0 0 1px var(--red); }
+.apv__btn--wide{ width:100%; margin-top:14px; border-radius:11px; }
+.apv__link{ background:none; border:0; padding:0; cursor:pointer; font:400 13px/1.3 var(--body); color:var(--ink-2); text-decoration:underline; text-underline-offset:3px; }
+.apv__link:hover{ color:var(--ink); }
+.apv__err{ margin:10px 0 0; font:400 13px/1.45 var(--body); color:var(--red); }
+
+.apv__empty{ margin:auto 0; max-width:44ch; font:400 21px/1.4 var(--display); color:var(--ink); text-wrap:pretty; }
+.apv__empty span{ display:block; margin-top:12px; font:400 14.5px/1.55 var(--body); color:var(--ink-2); }
+
+/* ---- the context column --------------------------------------------------------- */
+.apv__aux{ display:flex; flex-direction:column; gap:16px; min-width:0; }
+.apv__passed{ border-radius:14px; padding:22px 24px; }
+.apv__passed strong{ display:block; font:400 76px/.9 var(--display); letter-spacing:-.03em; margin:14px 0 8px; }
+.apv__passed p{ margin:0; font:400 13.5px/1.55 var(--body); color:var(--ink-2); }
+.apv__passed em{ font-style:normal; color:var(--ink); }
+.apv__rules .apv__kv:first-of-type{ margin-top:6px; }
+.apv__form{ display:flex; flex-direction:column; gap:14px; margin-top:12px; animation:apv-land .28s var(--e-land) both; }
+.apv__form label{ display:flex; flex-direction:column; gap:6px; font:400 13px/1.3 var(--body); color:var(--ink-2); }
+.apv__form .apv__field{ margin-top:0; }
+.apv__switch{ display:flex; justify-content:space-between; align-items:center; gap:12px; font:400 14px/1.3 var(--body); color:var(--ink); }
+.apv__switch button{
+  flex:none; width:44px; height:26px; border-radius:100px; border:0; cursor:pointer; position:relative;
+  background:var(--bg); box-shadow:inset 0 0 0 1px var(--line); transition:background .18s ease;
+}
+.apv__switch button::after{
+  content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%;
+  background:var(--ink-2); transition:transform .22s var(--e-pop), background .18s ease;
+}
+.apv__switch button[aria-checked="true"]{ background:var(--green); box-shadow:none; }
+.apv__switch button[aria-checked="true"]::after{ transform:translateX(18px); background:#16291f; }
+.apv__switch button:focus-visible{ outline:2px solid var(--ink); outline-offset:2px; }
+.apv__row{ display:flex; gap:8px; }
+.apv__row .apv__btn{ flex:1; border-radius:11px; padding:0 12px; }
+
+/* ---- narrower desktops: the rules go under the file ------------------------------ */
+@media(max-width:1280px){
+  .apv__grid{ grid-template-columns:minmax(280px,360px) minmax(0,1fr); }
+  .apv__aux{ grid-column:1 / -1; flex-direction:row; }
+  .apv__aux > *{ flex:1; }
+  .apv__file{ min-height:620px; }
+  .apv__huge{ font-size:76px; }
+}
+
+/* ---- phone: the queue as cards, the file as a sheet ------------------------------ */
+@media(max-width:1023px){
+  .apv{ padding-bottom:0; }
+  .apv__grid{ grid-template-columns:minmax(0,1fr); }
+  .apv__aux{ grid-column:auto; flex-direction:column; }
+  .apv__qhead{ margin:6px 4px 14px; }
+  .apv__qhead h2{ font-size:30px; }
+  .apv__qi{ padding:15px 16px; display:block; }
+  .apv__qi .apv__l1{ display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .apv__qi .apv__l1 span:last-child{ font:400 12px/1 var(--body); color:var(--ink-2); }
+  .apv__qi b{ display:block; font:400 17px/1.25 var(--display); }
+  .apv__qi .apv__l3{ display:flex; justify-content:space-between; align-items:baseline; margin-top:8px; font:400 12.5px/1.3 var(--body); color:var(--ink-2); }
+  .apv__qi .apv__l3 .num{ font-size:16px; font-weight:500; color:var(--ink); }
+  .apv__tip{ padding:16px 4px 4px; font:400 12.5px/1.5 var(--body); color:var(--ink-2); margin:0; }
+
+  /* the file inside the sheet (direction C) */
+  .apv__sheet{ color:var(--ink); }
+  .apv__step{ display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; font:400 12.5px/1 var(--body); color:var(--ink-2); }
+  .apv__dots{ display:flex; gap:6px; align-items:center; }
+  .apv__dots u{ width:22px; height:5px; border-radius:5px; background:var(--line); display:block; }
+  .apv__dots u.is-on{ background:var(--ink); }
+  .apv__sheet .apv__land{ animation-duration:.26s; }
+  .apv__sheet .apv__huge{ font:500 44px/1 var(--code); letter-spacing:-.03em; margin:12px 0 4px; }
+  .apv__sheet .apv__huge small{ font:400 15px/1 var(--body); margin-left:8px; }
+  .apv__sheet .apv__h3{ font-size:30px; margin:12px 0 6px; }
+  .apv__sheet .apv__sub{ font:400 15px/1.45 var(--body); color:var(--ink); margin:0 0 14px; }
+  /* the line above the amount already names the agent: only where the money goes is boxed */
+  .apv__sheet .apv__flow{ grid-template-columns:minmax(0,1fr); margin:12px 0 4px; }
+  .apv__sheet .apv__flow > i, .apv__sheet .apv__flow > div:first-child{ display:none; }
+  .apv__sheet .apv__flow > div{ padding:12px 14px; }
+  .apv__sheet .apv__sec{ padding:12px 0; border-top:0; }
+  .apv__sheet .apv__sec + .apv__sec{ border-top:1px solid var(--line); }
+  .apv__sheet .apv__sec p{ font-size:14px; }
+  .apv__sheet .apv__bar{ grid-template-columns:minmax(0,1fr) auto; gap:6px 12px; }
+  .apv__sheet .apv__bar .apv__track{ grid-column:1 / -1; order:3; }
+  .apv__sheet .apv__bill{ margin-top:16px; }
+  .apv__sheet .apv__total strong{ font-size:36px; }
+  .apv__sheet .apv__addr{ font-size:12px; }
+  .apv__sheet .apv__field{ font-size:16px; }
+  .apv__sheet .apv__hint{ font-size:12px; }
+  /* the two buttons stay in reach however long the file is: they ride the sheet's bottom edge */
+  .apv__sheet .apv__foot{
+    border-top:1px solid var(--line); flex-direction:column; align-items:stretch; gap:10px;
+    position:sticky; bottom:0; background:var(--surface); margin-top:12px; padding:12px 0 0;
+    /* the sheet's own bottom padding lies under the stuck buttons: paint it, so what scrolls
+       past does not show through there */
+    box-shadow:0 48px 0 var(--surface);
+  }
+  .apv__sheet .apv__foot > span{ max-width:none; font-size:12px; }
+  .apv__sheet .apv__foot > div{ display:grid; grid-template-columns:1fr 1.6fr; gap:8px; }
+  .apv__sheet .apv__foot > div.is-one{ grid-template-columns:1fr; }
+  .apv__sheet .apv__btn{ height:54px; font-size:15.5px; padding:0 12px; }
+}
+
+@media(prefers-reduced-motion: reduce){
+  .apv__land, .apv__form{ animation:none; }
+  .apv__qi, .apv__btn, .apv__choice button, .apv__switch button::after, .apv__track u, .apv__track s{ transition:none; }
+}

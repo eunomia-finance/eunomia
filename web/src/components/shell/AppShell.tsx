@@ -7,30 +7,50 @@ import TreasurySwitcher from "./TreasurySwitcher";
 import { APP_PAGES, type AppPage, type View } from "../../lib/routes";
 import { docsUrl, setLang, tx, useLang } from "../../lib/i18n";
 import { useTheme } from "../landing/useTheme";
+import { useWaitingCount } from "../../state/useApprovals";
 import "./shell.css";
 import "./ledger.css";
 
-const ICON: Record<AppPage, string> = { overview: "◈", payments: "→", agent: "⚡", activity: "≡", settings: "⚙" };
+const ICON: Record<AppPage, string> = { overview: "◈", approvals: "✓", payments: "→", agent: "⚡", activity: "≡", settings: "⚙" };
 const label = (p: AppPage): string =>
   ({
     overview: tx("Overview", "Genel bakış"),
+    approvals: tx("Approvals", "Onaylar"),
     payments: tx("Payments", "Ödemeler"),
     agent: tx("Agent", "Ajan"),
     activity: tx("Activity", "Hareketler"),
     settings: tx("Settings", "Ayarlar"),
   })[p];
+/** Six tabs share a phone's width: the first one drops its second word there. */
+const shortLabel = (p: AppPage): string => (p === "overview" ? tx("Overview", "Genel") : label(p));
+
+/** The number on the Approvals tab: how many things wait for the owner. */
+function Waiting({ of }: { of: number }) {
+  if (of <= 0) return null;
+  return (
+    <i className="shell__count" aria-label={tx(`${of} waiting`, `${of} bekliyor`)}>
+      {of}
+    </i>
+  );
+}
 
 export default function AppShell({
   page,
   onGo,
+  waiting,
   children,
 }: {
   page: View;
   onGo: (v: View) => void;
+  /** How many things wait, when the caller already knows (a test page); read from the open
+   *  treasury otherwise. */
+  waiting?: number;
   children: React.ReactNode;
 }) {
   const lang = useLang();
   const { theme, toggle } = useTheme();
+  const counted = useWaitingCount();
+  const count = waiting ?? counted;
   return (
     <div className="shell">
       <header className="shell__top">
@@ -44,6 +64,7 @@ export default function AppShell({
           {APP_PAGES.map((p) => (
             <button key={p} className={`shell__item${page === p ? " is-active" : ""}`} onClick={() => onGo(p)} type="button">
               {label(p)}
+              {p === "approvals" && <Waiting of={count} />}
             </button>
           ))}
         </nav>
@@ -81,7 +102,8 @@ export default function AppShell({
         {APP_PAGES.map((p) => (
           <button key={p} className={`shell__tab${page === p ? " is-active" : ""}`} onClick={() => onGo(p)} type="button">
             <span className="shell__icon">{ICON[p]}</span>
-            {label(p)}
+            {shortLabel(p)}
+            {p === "approvals" && <Waiting of={count} />}
           </button>
         ))}
       </nav>

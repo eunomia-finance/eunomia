@@ -601,3 +601,26 @@ body:has(.shell) .toast[data-toast-kind="error"]::before{ border:1.5px solid #9c
 @media(max-width:700px){
   .gate__doors{ grid-template-columns:minmax(0,1fr); }
 }
+
+/* ---- the count on the Approvals tab ------------------------------------------------
+   How many things wait for the owner: gold, the one accent, on whichever tab state. Six
+   pages now share the pill, so between 1181 and 1320px its items give up a little side
+   room instead of pushing the treasury chip onto a second line (see .shell__top). */
+.shell__count{
+  display:inline-block; min-width:20px; height:20px; padding:0 6px; border-radius:100px;
+  background:var(--green); color:#16291f; font:600 11.5px/20px var(--body); text-align:center; font-style:normal;
+}
+.shell__pill .shell__item{ gap:8px; }
+@media(max-width:1320px){
+  .shell__pill .shell__item{ padding:9px 12px; }
+  .shell__top{ gap:12px; }
+}
+.shell__tab{ position:relative; }
+.shell__tab .shell__count{
+  position:absolute; top:0; left:calc(50% + 4px); min-width:18px; height:18px; padding:0 5px;
+  font:600 10.5px/18px var(--body);
+}
+/* Six tabs on a phone: each gets a sixth of the width and one line. */
+@media(max-width:560px){
+  .shell__tab{ font-size:10px; white-space:nowrap; }
+}

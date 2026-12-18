@@ -190,6 +190,7 @@ export function FooterLinks({ c }: { c: LandingContent }) {
         <div>
           <span className="pz-foot__h">{c.call.product}</span>
           <a href={c.docs.home}>{c.nav.docs}</a>
+          <a href="#usage">{c.nav.usage}</a>
           <a href={c.docs.connect}>{c.hero.steps[2].title}</a>
           <a href={c.docs.contracts}>{c.proof.contract}</a>
         </div>

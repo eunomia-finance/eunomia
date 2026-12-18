@@ -11,11 +11,18 @@ export default function BottomSheet({
   open,
   onClose,
   title,
+  head,
+  roomy = false,
   children,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
+  /** Replaces the title row (the title is still the dialog's name): a sheet that carries a
+   *  whole decision brings its own first line. */
+  head?: React.ReactNode;
+  /** The larger corners and side room of a sheet that is read, not just filled in. */
+  roomy?: boolean;
   children: React.ReactNode;
 }) {
   useLang();
@@ -36,7 +43,7 @@ export default function BottomSheet({
         <>
           <motion.div
             key="backdrop"
-            style={backdrop}
+            style={roomy ? { ...backdrop, background: "rgba(22,41,31,0.74)" } : backdrop}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -48,19 +55,21 @@ export default function BottomSheet({
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            style={sheet}
+            style={roomy ? { ...sheet, ...roomySheet } : sheet}
             initial={reduce ? { opacity: 0 } : { y: "100%" }}
             animate={reduce ? { opacity: 1 } : { y: 0 }}
             exit={reduce ? { opacity: 0 } : { y: "100%" }}
             transition={{ duration: 0.28, ease: EASE }}
           >
             <div style={grabber} />
-            <div style={titleRow}>
-              <span style={titleStyle}>{title}</span>
-              <button style={closeBtn} onClick={onClose} type="button" aria-label={tx("Close", "Kapat")}>
-                ✕
-              </button>
-            </div>
+            {head ?? (
+              <div style={titleRow}>
+                <span style={titleStyle}>{title}</span>
+                <button style={closeBtn} onClick={onClose} type="button" aria-label={tx("Close", "Kapat")}>
+                  ✕
+                </button>
+              </div>
+            )}
             {children}
           </motion.div>
         </>
@@ -78,6 +87,12 @@ const sheet: React.CSSProperties = {
   borderRadius: "18px 18px 0 0",
   background: "var(--surface)", borderTop: "1px solid var(--line)",
   boxShadow: "0 -18px 48px -12px rgba(34,62,5,0.28)",
+  // A sheet taller than the screen scrolls inside itself instead of losing its buttons.
+  maxHeight: "92vh", overflowY: "auto", boxSizing: "border-box",
+};
+const roomySheet: React.CSSProperties = {
+  padding: "12px 20px calc(30px + env(safe-area-inset-bottom))",
+  borderRadius: "28px 28px 0 0",
 };
 const grabber: React.CSSProperties = {
   width: 40, height: 4, borderRadius: 100, margin: "0 auto 10px",

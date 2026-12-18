@@ -46,7 +46,7 @@ export interface Shelf {
 export interface LandingContent {
   /** the decimal mark the drawings' counters use */
   dec: string;
-  nav: { services: string; rules: string; proof: string; docs: string; open: string; openConnected: string };
+  nav: { services: string; rules: string; proof: string; usage: string; docs: string; open: string; openConnected: string };
   rail: string[];
   hero: {
     sentence: string[];
@@ -116,6 +116,7 @@ export function landingContent(): LandingContent {
       services: tx("Services", "Servisler"),
       rules: tx("Rules", "Kurallar"),
       proof: tx("Proof", "Kanıt"),
+      usage: tx("Usage", "Kullanım"),
       docs: tx("Docs", "Dokümanlar"),
       open: tx("Open the app", "Uygulamayı aç"),
       openConnected: tx("Open your treasury", "Kasanı aç"),

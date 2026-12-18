@@ -75,15 +75,15 @@ describe("holdFields", () => {
     expect(holdFields("revoked", ["revoked"], AGENT)).toEqual({ agent: AGENT });
   });
 
-  it("adds nothing to the events v4 already published", () => {
-    expect(holdFields("paid", ["paid", 14n], [SHOP, 1n])).toEqual({});
+  it("adds nothing to the events v4 already published, but where a payment went", () => {
+    expect(holdFields("paid", ["paid", 14n], [SHOP, 1n])).toEqual({ to: SHOP });
     expect(holdFields("revoked", ["revoked"], null)).toEqual({});
     expect(holdFields("payee_add", ["payee_add"], SHOP)).toEqual({});
     expect(holdFields("paused", ["paused"], true)).toEqual({});
   });
 
   it("carries a v5 payment's agent", () => {
-    expect(holdFields("paid", ["paid", 14n, AGENT], [SHOP, 1n])).toEqual({ agent: AGENT });
+    expect(holdFields("paid", ["paid", 14n, AGENT], [SHOP, 1n])).toEqual({ agent: AGENT, to: SHOP });
   });
 });
 

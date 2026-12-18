@@ -11,21 +11,11 @@
 // Payments page, as its own decision.
 import { useEffect, useState } from "react";
 import { EXPLORER, NETWORK_PASSPHRASE, RPC_URL, fmtXlm, shortAddr } from "../config";
-import { decodeBudgetRequest, type BudgetRequest } from "../lib/budgetRequestCodec";
+import type { BudgetRequest } from "../lib/budgetRequestCodec";
+import { budgetRequestFromUrl, dismissLinkedRequest as clearRequest } from "../lib/budgetRequestLink";
 import { Client } from "../lib/treasuryClient";
 import { tx, useLang } from "../lib/i18n";
 import { useTreasury } from "../state/useTreasury";
-
-/** The request carried in this page's URL, if any. */
-function budgetRequestFromUrl(search = window.location.search): ReturnType<typeof decodeBudgetRequest> | null {
-  const params = new URLSearchParams(search);
-  return params.has("sig") ? decodeBudgetRequest(params, Math.floor(Date.now() / 1000)) : null;
-}
-
-/** Drop the request from the address bar, keeping the page the owner is on. */
-function clearRequest() {
-  window.history.replaceState(null, "", window.location.pathname + window.location.hash);
-}
 
 const fullAddr = { wordBreak: "break-all" as const, textAlign: "right" as const };
 

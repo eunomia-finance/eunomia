@@ -17,7 +17,7 @@ export interface FeedEvent {
   // screen can pair a `held` with its `approved` or `declined` without parsing a sentence.
   holdId?: string; // held / approved / declined — the hold's id
   agent?: string; // held, budget, a v5 paid, a v5 revoked — the agent the event is about
-  to?: string; // held — where the payment would go
+  to?: string; // held — where the payment would go; paid — where it went
   by?: string; // approved / declined — who answered: the owner, the approver, or the asking agent
   newPayee?: boolean; // held — the address was not an approved payee
   addPayee?: boolean; // approved — the address was approved along with the payment
@@ -139,9 +139,12 @@ export function holdFields(
       return { holdId: String(topics[1]), by: str(data) };
     case "budget":
       return { agent: str(topics[1]) };
-    case "paid":
-      // v5 adds the agent as a third topic; v4's `paid` has two
-      return topics.length > 2 ? { agent: str(topics[2]) } : {};
+    case "paid": {
+      // v5 adds the agent as a third topic; v4's `paid` has two. Where it went is the first
+      // value in both, kept whole so a page can count the payments one payee has had.
+      const to = str(d?.[0]);
+      return { ...(topics.length > 2 ? { agent: str(topics[2]) } : {}), ...(to ? { to } : {}) };
+    }
     case "revoked":
       return typeof data === "string" ? { agent: data } : {};
     default:

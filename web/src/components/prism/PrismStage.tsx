@@ -344,6 +344,10 @@ export default function PrismStage({ onEnter }: { onEnter: () => void }) {
               {label}
             </button>
           ))}
+          {/* a page of its own, not an act of this scroll (components/usage) */}
+          <a data-arrive href="#usage">
+            {c.nav.usage}
+          </a>
           <a data-arrive href={c.docs.home}>
             {c.nav.docs}
           </a>
