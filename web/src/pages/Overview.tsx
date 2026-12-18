@@ -23,7 +23,6 @@ import { tx, useLang } from "../lib/i18n";
 import { useNow } from "../lib/useNow";
 import type { View } from "../lib/routes";
 import { amountOf, inToken, whenOf } from "../components/shell/ledgerFormat";
-import ExceptionRequests from "../components/ExceptionRequests";
 import BottomSheet from "../components/shell/BottomSheet";
 import { useIsMobile } from "../lib/useIsMobile";
 
@@ -469,8 +468,7 @@ export default function Overview({ onGo }: { onGo: (v: View) => void }) {
         </motion.section>
       </div>
 
-      {/* WAITING — exception requests the agent filed */}
-      {session && <ExceptionRequests agent={session.agent} />}
+      {/* What waits for the owner is on the Approvals page; the tab's count says when. */}
 
       <BottomSheet open={fundOpen && isMobile} onClose={closeFund} title={tx("Add funds", "Para yatır")}>
         {fundForm(true)}

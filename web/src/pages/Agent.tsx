@@ -5,7 +5,6 @@
 // lives in the provider.
 import { useEffect, useRef, useState } from "react";
 import BudgetRequestCard from "../components/BudgetRequestCard";
-import ExceptionRequests from "../components/ExceptionRequests";
 import { EXPLORER, fmtXlm, shortAddr } from "../config";
 import { CATALOG_PAYEES, stepLabel, type SetupStep } from "../lib/agentSetup";
 import { docsUrl, tx, useLang } from "../lib/i18n";
@@ -305,9 +304,9 @@ export default function Agent() {
           </section>
         )}
 
-        {/* Requests the agent filed on its own account (eunomia-mcp request_exception). They
-            belong under the Leash they came from, on the page where the owner resolves them. */}
-        {session && <ExceptionRequests agent={session.agent} />}
+        {/* The requests the agent filed on its own account (eunomia-mcp request_exception)
+            used to be listed here. They wait on the Approvals page now, with everything else
+            that waits for the owner; the tab's count says when there is one. */}
       </div>
 
       {/* A Leash hands an agent the ability to spend without asking. The rules that still
