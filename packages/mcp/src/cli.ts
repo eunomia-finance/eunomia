@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // eunomia-mcp: `serve` (default — what an MCP client spawns), `init`, `status`, `config`,
-// `pay`. `serve` must never write to stdout except MCP frames; diagnostics go to stderr.
+// `pay`, `hold`. `serve` must never write to stdout except MCP frames; diagnostics go to stderr.
 import { parseArgs } from "node:util";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { computeBudget } from "./budget.js";
@@ -12,7 +12,8 @@ import { homeDir, resolveNetwork } from "./network.js";
 import { recordRejectionOnChain } from "./onchain.js";
 import { payFromTreasury } from "./pay.js";
 import { contextFromEnv, createServer, SERVER_VERSION } from "./server.js";
-import { serializeBudget, serializeOutcome } from "./tools.js";
+import { checkHold } from "./holds.js";
+import { serializeBudget, serializeHold, serializeOutcome } from "./tools.js";
 import { makeClient, readTreasury } from "./treasury.js";
 import { treasuryUnit } from "./unit.js";
 
@@ -32,9 +33,14 @@ usage:
   eunomia-mcp status [--treasury <C…>]      what this agent may spend right now (JSON)
   eunomia-mcp pay --to <G…|C…> --amount <decimal> [--task <n>] [--treasury <C…>] [--record-rejection]
                                             pay from the treasury with this agent's Leash key (JSON);
-                                            exit 0 paid · 3 refused by policy · 1 error.
+                                            exit 0 paid · 3 refused by policy · 4 held for the owner's
+                                            approval · 1 error.
                                             --record-rejection: if the contract refuses, submit anyway so the
                                             refusal is recorded on the ledger with a tx hash (costs one fee)
+  eunomia-mcp hold [--id <n>] [--treasury <C…>]
+                                            where a payment stands that the treasury held for approval:
+                                            waiting · paid · declined · expired (JSON). Without --id,
+                                            the payments of this agent that are waiting
   eunomia-mcp config [--client <name>] [--treasury <C…>]
                                             print the server's entry in a client's own notation, to paste:
                                             any --client above, or ${SNIPPET_ONLY.join(" | ")}
@@ -63,6 +69,7 @@ const { values: opts, positionals } = parseArgs({
     to: { type: "string" },
     amount: { type: "string" },
     task: { type: "string" },
+    id: { type: "string" },
     "record-rejection": { type: "boolean", default: false },
     force: { type: "boolean", default: false },
     help: { type: "boolean", short: "h", default: false },
@@ -248,6 +255,23 @@ async function pay(): Promise<void> {
   if (!outcome.paid) process.exitCode = outcome.stage === "held" ? 4 : outcome.reasons.length > 0 ? 3 : 1;
 }
 
+/** Where a held payment stands — the CLI's check_hold. With no --id: this agent's waiting ones. */
+async function hold(): Promise<void> {
+  const env = effectiveEnv();
+  const ctx = contextFromEnv(env);
+  const treasury = requireTreasury(env);
+  if (opts.id !== undefined && !/^\d+$/.test(opts.id)) throw new Error("--id must be the holdId pay returned (a non-negative integer)");
+  const unit = await treasuryUnit(ctx.net, treasury);
+  if (opts.id === undefined) {
+    const snap = await readTreasury(makeClient(ctx.net, treasury), treasury, ctx.credential?.agentPublicKey ?? null);
+    const waiting = [];
+    for (const h of snap.v5?.holds ?? []) waiting.push(serializeHold(await checkHold(ctx, h.id), ctx.net.name, unit));
+    console.log(JSON.stringify({ treasury, waiting }, null, 2));
+    return;
+  }
+  console.log(JSON.stringify({ treasury, ...serializeHold(await checkHold(ctx, BigInt(opts.id)), ctx.net.name, unit) }, null, 2));
+}
+
 async function main(): Promise<void> {
   if (opts.help) {
     console.log(USAGE);
@@ -262,6 +286,8 @@ async function main(): Promise<void> {
       return status();
     case "pay":
       return pay();
+    case "hold":
+      return hold();
     case "trustline":
       return trustline();
     case "config":

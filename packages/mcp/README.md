@@ -191,9 +191,10 @@ The item on the budget link (`purchaseRequestCodec.ts`): parameters `iv`, `is` (
 
 ```bash
 eunomia-mcp pay --treasury <C…> --to <G…|C…> --amount 2.5 [--task 402]
+eunomia-mcp hold --treasury <C…> [--id 3]
 ```
 
-Prints the same JSON the tool returns. Exit code `0` paid, `3` refused by policy, `1` error. Add `--record-rejection` to submit a refused payment anyway so the refusal is **recorded on the ledger** (a failed transaction with the contract's error in its diagnostics — costs the agent one fee). That is how the evidence in `DEPLOYMENT.md` was produced; the MCP tool never does it on its own.
+Each prints the same JSON its tool returns (`hold` is `check_hold`: one held payment by its id, or this agent's waiting ones). `pay` exits `0` paid, `3` refused by policy, `4` held for the owner's approval, `1` error. Add `--record-rejection` to submit a refused payment anyway so the refusal is **recorded on the ledger** (a failed transaction with the contract's error in its diagnostics — costs the agent one fee). That is how the evidence in `DEPLOYMENT.md` was produced; the MCP tool never does it on its own.
 
 ## How the credential works
 
