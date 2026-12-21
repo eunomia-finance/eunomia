@@ -261,8 +261,9 @@ export function registerSpendTools(server: McpServer, ctx: ServerContext): void 
           expires: now() + REQUEST_TTL_SEC,
         };
         const params = encodeBudgetRequest(request, agentKeypair(ctx.credential!));
-        // The app routes by hash; the request rides in the query and opens on the Agent page.
-        const approvalUrl = `${(ctx.appUrl ?? "https://eunomia.finance").replace(/\/$/, "")}/?${params}#agent`;
+        // The app routes by hash; the request rides in the query and opens on the Approvals
+        // page, with everything else that waits for the owner.
+        const approvalUrl = `${(ctx.appUrl ?? "https://eunomia.finance").replace(/\/$/, "")}/?${params}#approvals`;
         // An unreadable answer is left out rather than reported as "not approved".
         const client = makeClient(ctx.net, ctx.treasuryId!);
         const approved: Record<string, boolean> = {};

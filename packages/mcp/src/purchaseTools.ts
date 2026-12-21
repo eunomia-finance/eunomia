@@ -186,7 +186,9 @@ export function registerPurchaseTools(server: McpServer, ctx: ServerContext): vo
         };
         const kp = agentKeypair(ctx.credential!);
         const params = encodePurchaseItem(encodeBudgetRequest(request, kp), item, kp);
-        const approvalUrl = `${(ctx.appUrl ?? "https://eunomia.finance").replace(/\/$/, "")}/?${params}#agent`;
+        // Opens on the Approvals page, where the owner sees the item, the seller's price and the
+        // total beside the budget before signing.
+        const approvalUrl = `${(ctx.appUrl ?? "https://eunomia.finance").replace(/\/$/, "")}/?${params}#approvals`;
         // An unreadable answer is left out rather than reported as "not approved".
         const client = makeClient(ctx.net, ctx.treasuryId!);
         const approved: Record<string, boolean> = {};

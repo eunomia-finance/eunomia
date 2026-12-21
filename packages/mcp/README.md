@@ -108,7 +108,8 @@ Most others (Cursor, Gemini CLI, Windsurf, Kiro, Qwen Code, Cline, LM Studio, An
 | `list_allowed_payees` | — | Owner-approved payees, each **re-verified on-chain** with `is_payee`, plus the reputation gate if the owner set one, and a `coverage` block saying how the list was built. |
 | `check_payee` | `address` | The exact on-chain answer to "will this treasury pay this address?". |
 | `pay` | `to` + `amount` (+ `taskId?`), **or** `x402` (one element of a 402 response's `accepts[]`) | Signs `pay(task_id, to, amount)` with the Leash key and submits it. `paid: true` + `txHash` + explorer link, or `paid: false` with the `stage` the refusal came from (`preflight` / `simulation` / `onchain`) and `reasons[]` in the contract's codes. A refusal is not an error — it is the policy working. |
-| `request_exception` | `to`, `amount` (+ `taskId?`) | Files a request the owner sees on the dashboard's Agent page (see below); returns its `id`, the request `txHash`, the `reasons` and what the owner can do about each. Refuses to file when the payment is already inside policy. |
+| `check_hold` | `holdId?` (+ `withdraw?`) | On a treasury whose owner asked to be asked, `pay` can answer `held`: recorded on chain, not sent, nothing charged. This says where that payment stands — `waiting`, `paid` (released, with its `txHash`), `declined`, `expired` (seven days passed) or `gone`. Without a `holdId` it lists this agent's waiting payments; `withdraw: true` takes a waiting request back. |
+| `request_exception` | `to`, `amount` (+ `taskId?`) | Files a request the owner sees on the dashboard's Approvals page (see below); returns its `id`, the request `txHash`, the `reasons` and what the owner can do about each. Refuses to file when the payment is already inside policy. |
 | `check_exception` | `id` (+ `close?`) | `approved` when the treasury would now accept that payment (then call `pay`), `pending` while it would still refuse, `closed` when the entry is gone. `close: true` removes the entry. |
 | `find_services` | `query?`, `category?`, `verifiedOnly?`, `limit?` | Paid APIs from the ROZO MPP Router catalog (Stellar mainnet USDC): `url`, `method`, price, `payTo` and whether ROZO has paid through the route itself. Free. |
 | `fund_float` | `amount` (+ `taskId?`) | Moves `amount` from the treasury to the agent's own account — an ordinary `pay()`, so every on-chain limit applies, including a monthly cap the owner sets on the agent's address. |
@@ -127,6 +128,12 @@ Every call reads the chain fresh. Amounts are decimal strings in the treasury's 
 ### Refusals are coded, at every stage
 
 `pay` never guesses. Blockers the chain cannot express (no credential, a Leash for another key, an expired one) are named before anything is signed. Then the contract itself runs in simulation and its `Error(Contract, #N)` becomes `{ code, name, detail }` — `3 ExceedsTaskLimit`, `2 PayeeNotWhitelisted`, `10 ExceedsSessionLimit`, … — with no fee spent. If state moves between simulation and apply (another spender, a revoke), the transaction lands as failed and the same code is read back out of its diagnostics, with the hash.
+
+### Held is not refused
+
+A team treasury (treasury v5) gives every agent a budget of its own, and its owner can ask to be asked: about a payment above an amount, or about a payee not approved yet. Such a payment is neither sent nor refused. `pay` answers `paid: false`, `stage: "held"` and a `holdId`; nothing left the treasury and no limit was charged. The owner — or a second approver the owner named, for a payee already approved — answers on the app's Approvals page, and `check_hold` reads the answer from the chain: `paid` with the transaction that released it, `declined`, or `expired` after seven days. Do not pay again while one waits: the released payment is the payment. An agent may have four waiting at a time, a treasury sixteen.
+
+On such a treasury `check_budget` reports the agent's own budget, and the other agents' spending does not use it up; the treasury's daily and monthly limits are shared by all of them.
 
 ### x402
 
