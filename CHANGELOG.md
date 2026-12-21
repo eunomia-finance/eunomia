@@ -7,6 +7,35 @@ deployed addresses and on-chain proofs in [`DEPLOYMENT.md`](DEPLOYMENT.md).
 
 ## [Unreleased]
 
+- **Released (`eunomia-mcp` 0.4.0: real-world purchases and team treasuries)** — the two
+  entries below marked *in 0.4.0* go out together: the five purchase tools (`find_items`,
+  `quote_item`, `request_item_budget`, `buy_item`, `check_purchase`), and everything an agent
+  needs on a v5 treasury (a budget of its own, `pay` answering `held`, `check_hold`). New in
+  the release itself: a budget request's link opens on the app's **Approvals** page, where
+  the owner sees the item, the seller's price and the total beside the budget;
+  `eunomia-mcp hold [--id n]` is `check_hold` from the command line, and `pay` exits `4` for
+  a held payment; `npm run tool -- <name> '<json>'` calls any of the server's tools through
+  the MCP protocol itself, for a check without a model in the loop. A treasury created
+  before v5 is read and paid from exactly as 0.3.6 did.
+
+- **Added (the app opens a v5 treasury, and shows one with several agents)** — Setup creates
+  through the v5 factory once its id and the treasury's code hash are named (`OPENS_V5`), and
+  offers what v5 adds behind one fold: ask above an amount, ask about a new payee, a second
+  approver. A v5 treasury's address depends on its owner, so the app computes
+  `sha256(owner ‖ salt)` itself — an agent connected during setup is given the id before the
+  owner signs — and the factory's own test pins the same vector
+  (`the_address_is_the_arithmetic_the_app_does`). The first deposit is measured against what
+  the address already holds, so a stroop sent to it ahead of time cannot make the creation
+  fail (S9). **The Agent page lists a team treasury's agents**: what is left of each budget
+  and until when, whom it may pay, how many of its payments wait for the owner, and per agent
+  a new budget or the budget taken away. Overview and Payments read every agent's account;
+  the Activity feed has a group for held payments and their answers; the Approvals rules hand
+  the second approver their link. **The relay gives a treasury creation a fee ceiling of its
+  own** (`RELAY_MAX_CREATE_FEE_XLM`, on `create` at a factory the deployment names and on
+  nothing else): a v5 creation costs more than the 1 XLM every call is held to — on the test
+  network 0.20 XLM for a plain treasury, 0.75 for a team one, 1.94 for the first from freshly
+  uploaded code — and `npm run rehearse:v5:team` now prints those figures.
+
 - **Added (the package for an outside reviewer of v5) and fixed (what writing it found)** —
   [`docs/REVIEW-PACKAGE-V5.md`](docs/REVIEW-PACKAGE-V5.md): what to review and how to
   reproduce the build, who may call what, every way money enters or leaves with its checks in
@@ -24,7 +53,7 @@ deployed addresses and on-chain proofs in [`DEPLOYMENT.md`](DEPLOYMENT.md).
   sprint ([`docs/metrics/WEEKLY-SOW3.md`](docs/metrics/WEEKLY-SOW3.md)), and the first real
   purchase paid from Stellar, written up ([`docs/PURCHASE-TESTS.md`](docs/PURCHASE-TESTS.md)).
 
-- **Added (`eunomia-mcp` buys a real thing; not released)** — the route walked by hand on
+- **Added (`eunomia-mcp` buys a real thing; in 0.4.0)** — the route walked by hand on
   18 December (`docs/PURCHASE-TESTS.md`) is in the package: a gift card or a phone top-up
   from Bitrefill, bought as a guest, paid from the task float with **one classic Stellar
   payment** that ROZO's order API carries to the seller on Base. Five tools. `find_items`
@@ -49,10 +78,10 @@ deployed addresses and on-chain proofs in [`DEPLOYMENT.md`](DEPLOYMENT.md).
   reported as *not sent* — the first real purchase met exactly that refusal. Without the
   bridge's key (`ROZO_API_KEY`, `ROZO_APP_ID`) the five tools say what is missing and the
   rest of the package is unchanged. 54 new tests; the first two steps were checked live,
-  read-only, through the package's own code. The published 0.3.6 is unchanged, and the
-  owner's screen for the item is not built yet.
+  read-only, through the package's own code. (Written before the owner's screen for the item
+  existed; it is the Approvals page now.)
 
-- **Added (`eunomia-mcp` speaks to a v5 treasury; not released)** — the package asks a
+- **Added (`eunomia-mcp` speaks to a v5 treasury; in 0.4.0)** — the package asks a
   treasury which version it is and reads either in one shape: on v5 the agent's own budget
   stands where v4's one Leash did, and `pay` names the agent. `pay` has a fourth answer
   beside paid, refused and failed: **held** — the treasury recorded the payment and is
@@ -70,8 +99,7 @@ deployed addresses and on-chain proofs in [`DEPLOYMENT.md`](DEPLOYMENT.md).
   and thirteen steps come out as the contract promises — a small payment that goes, a larger
   one held and released by the owner, one withdrawn by the agent, a new payee approved with
   its payment, a payment over the cap refused and that refusal put on the ledger, and the
-  agent's budget charged for exactly what was sent. The published 0.3.6 is unchanged; this
-  ships with the v5 deployment.
+  agent's budget charged for exactly what was sent.
 
 - **Added (treasury v5 and its factory, in the repository, not deployed)** — what the beta's
   users asked for, as a new contract beside the one that is live: `contracts/treasury_v5` and

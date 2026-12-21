@@ -48,7 +48,7 @@ You have a wallet, pressed the small link *I already made a treasury with a pass
 
 ### The agent says it cannot pay
 
-Ask the agent to run `check_budget` and read `blockers` (or run `npx -y eunomia-mcp@0.3.6 status --treasury <C…>`). Each blocker names one cause:
+Ask the agent to run `check_budget` and read `blockers` (or run `npx -y eunomia-mcp@0.4.0 status --treasury <C…>`). Each blocker names one cause:
 
 | `check_budget` says | What it means | What to do |
 | --- | --- | --- |

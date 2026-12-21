@@ -48,7 +48,7 @@ Cüzdanın var, giriş ekranındaki küçük *Daha önce passkey ile kasa açtı
 
 ### Ajan ödeme yapamadığını söylüyor
 
-Ajandan `check_budget` çalıştırmasını ve `blockers` alanını okumasını iste (ya da `npx -y eunomia-mcp@0.3.6 status --treasury <C…>` çalıştır). Her blocker tek bir sebebi söyler:
+Ajandan `check_budget` çalıştırmasını ve `blockers` alanını okumasını iste (ya da `npx -y eunomia-mcp@0.4.0 status --treasury <C…>` çalıştır). Her blocker tek bir sebebi söyler:
 
 | `check_budget` diyor ki | Ne demek | Ne yapmalı |
 | --- | --- | --- |

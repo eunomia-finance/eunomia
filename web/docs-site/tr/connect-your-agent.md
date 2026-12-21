@@ -13,7 +13,7 @@ tek bir şey imzalarsın: o anahtarın açık yarısı için bir harcama sınır
 **1 · Ajanın makinesinde: anahtarını üret.**
 
 ```bash
-npx -y eunomia-mcp@0.3.6 init --treasury <your treasury id> --client claude-code
+npx -y eunomia-mcp@0.4.0 init --treasury <your treasury id> --client claude-code
 ```
 
 `--client`, ajanının içinde çalıştığı programın adı; komut sunucuyu oraya kendisi ekler.
@@ -71,11 +71,11 @@ bloğu kopyala, kasa kimliğin içinde hazır. Elle yazacaksan `<C…>` yerine k
 
 ```bash
 # Claude Code
-claude mcp add eunomia -e EUNOMIA_TREASURY=<C…> -- npx -y eunomia-mcp@0.3.6
+claude mcp add eunomia -e EUNOMIA_TREASURY=<C…> -- npx -y eunomia-mcp@0.4.0
 ```
 
 ```json
-{ "mcpServers": { "eunomia": { "command": "npx", "args": ["-y", "eunomia-mcp@0.3.6"],
+{ "mcpServers": { "eunomia": { "command": "npx", "args": ["-y", "eunomia-mcp@0.4.0"],
   "env": { "EUNOMIA_TREASURY": "<C…>" } } } }
 ```
 
@@ -83,7 +83,7 @@ Bu JSON, çoğu istemcinin okuduğu yazım. Codex TOML ister, VS Code `servers` 
 tek bir `command` dizisi ister. Hangisi lazımsa `eunomia-mcp config --client <name>` onu
 yazar.
 
-Kontrol et: `npx -y eunomia-mcp@0.3.6 status --treasury <C…>`. `canSpend: true` ve
+Kontrol et: `npx -y eunomia-mcp@0.4.0 status --treasury <C…>`. `canSpend: true` ve
 `session.isThisAgent: true` görüyorsan el sıkışma tamam.
 
 ## Ajan ne alır

@@ -1,6 +1,6 @@
 {
   "name": "eunomia-mcp",
-  "version": "0.3.6",
+  "version": "0.4.0",
   "description": "MCP server + TypeScript SDK that lets any AI agent spend from a Eunomia treasury on Stellar — find and buy paid services from a bounded float, pay inside an owner-set on-chain budget, ask for task budgets, refused by the contract when out of policy.",
   "license": "Apache-2.0",
   "type": "module",
@@ -44,6 +44,7 @@
     "smoke": "tsx scripts/client-smoke.ts",
     "rehearse:v5": "tsx scripts/v5-rehearsal.ts",
     "rehearse:v5:team": "tsx scripts/v5-team-rehearsal.ts",
+    "tool": "tsx scripts/call-tool.ts",
     "sync:bindings": "node scripts/same.mjs --write ../treasury-client/src/index.ts src/bindings/treasury.ts && node scripts/same.mjs --write ../treasury-v5-client/src/index.ts src/bindings/treasuryV5.ts",
     "check:bindings": "node scripts/same.mjs ../treasury-client/src/index.ts src/bindings/treasury.ts && node scripts/same.mjs ../treasury-v5-client/src/index.ts src/bindings/treasuryV5.ts",
     "check:codec": "node scripts/same.mjs src/exceptionCodec.ts ../../web/src/lib/exceptionCodec.ts && node scripts/same.mjs src/budgetRequestCodec.ts ../../web/src/lib/budgetRequestCodec.ts",

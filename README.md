@@ -124,7 +124,7 @@ More in [Architecture](https://eunomia.finance/docs/architecture) and [Contracts
 
 ```bash
 # 1 · on the agent's machine — makes the key, prints it, and adds the server to the MCP client
-npx -y eunomia-mcp@0.3.6 init --treasury <C… treasury id> --client claude-code
+npx -y eunomia-mcp@0.4.0 init --treasury <C… treasury id> --client claude-code
 
 # 2 · the owner pastes that key on the app's Agent page, sets a cap and a duration: Connect agent
 ```

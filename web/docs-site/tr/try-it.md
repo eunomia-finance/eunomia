@@ -52,7 +52,7 @@ ya da Hana; telefonda WalletConnect destekleyen herhangi bir Stellar cüzdanı. 
    ürünün çalıştığı an. 🔴
 
 7. **Ajana devret (artık açılır pencere yok).** **Ajan** sayfasının yazdığı komutu kopyala:
-   `npx -y eunomia-mcp@0.3.6 init --treasury <kasa kimliğin> --client claude-code`
+   `npx -y eunomia-mcp@0.4.0 init --treasury <kasa kimliğin> --client claude-code`
    ve ajanın çalıştığı makinede çalıştır. Yazdırdığı açık anahtarı yapıştır, bir üst sınır
    ve süre gir, **Ajanı bağla**'ya bas. Cüzdanın art arda birkaç imza ister (ajanın hesabı,
    alıcı onayları, Leash). Ajanın gizli anahtarı kendi makinesinden hiç çıkmaz. Komut

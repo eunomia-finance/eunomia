@@ -182,7 +182,7 @@ Eunomia **Stellar mainnet**'te, beta olarak çalışıyor ve her kasada bir yat�
 | Ne yapmak istiyorsun | Şunu yap |
 | --- | --- |
 | 5 dakikada çalıştığını gör | [Dene](https://eunomia.finance/docs/try-it) · [Türkçe](https://eunomia.finance/docs/tr/try-it) |
-| Bir MCP ajanını (Claude, Codex, Gemini, yerel bir model, …) Leash'e bağla | `npx -y eunomia-mcp@0.3.6 init --treasury <C…> --client <its program>` → sahip yazdırılan anahtarı yetkilendirir. [Ajanını bağla](https://eunomia.finance/docs/connect-your-agent) |
+| Bir MCP ajanını (Claude, Codex, Gemini, yerel bir model, …) Leash'e bağla | `npx -y eunomia-mcp@0.4.0 init --treasury <C…> --client <its program>` → sahip yazdırılan anahtarı yetkilendirir. [Ajanını bağla](https://eunomia.finance/docs/connect-your-agent) |
 | Kendi TypeScript ajanından çağır | `import { contextFromEnv, payFromTreasury, readTreasury, computeBudget } from "eunomia-mcp"` — [SDK](https://github.com/eunomia-finance/eunomia/blob/main/packages/mcp/README.md#sdk) |
 | Bir gizli token'ın transferlerini aynı alıcı kuralıyla sınırla | Eunomia Policy: bir OpenZeppelin Confidential Token `Policy`'si (`is_authorized(account, token)`) — [`contracts/policy`](https://github.com/eunomia-finance/eunomia/tree/main/contracts/policy) |
 

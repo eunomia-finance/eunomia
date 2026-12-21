@@ -13,7 +13,7 @@ exactly one thing: a spending cap and a deadline for that key's public half.
 **1 · On the agent's machine — make its key.**
 
 ```bash
-npx -y eunomia-mcp@0.3.6 init --treasury <your treasury id> --client claude-code
+npx -y eunomia-mcp@0.4.0 init --treasury <your treasury id> --client claude-code
 ```
 
 `--client` names the program your agent runs in; the command then adds the server to it by
@@ -73,18 +73,18 @@ with your treasury id (56 characters, starts with C).
 
 ```bash
 # Claude Code
-claude mcp add eunomia -e EUNOMIA_TREASURY=<C…> -- npx -y eunomia-mcp@0.3.6
+claude mcp add eunomia -e EUNOMIA_TREASURY=<C…> -- npx -y eunomia-mcp@0.4.0
 ```
 
 ```json
-{ "mcpServers": { "eunomia": { "command": "npx", "args": ["-y", "eunomia-mcp@0.3.6"],
+{ "mcpServers": { "eunomia": { "command": "npx", "args": ["-y", "eunomia-mcp@0.4.0"],
   "env": { "EUNOMIA_TREASURY": "<C…>" } } } }
 ```
 
 That JSON is the notation most clients read. Codex wants TOML, VS Code wants `servers`,
 opencode wants one `command` array — `eunomia-mcp config --client <name>` writes each.
 
-Check it: `npx -y eunomia-mcp@0.3.6 status --treasury <C…>` — `canSpend: true` with
+Check it: `npx -y eunomia-mcp@0.4.0 status --treasury <C…>` — `canSpend: true` with
 `session.isThisAgent: true` means the handshake worked.
 
 ## What the agent gets

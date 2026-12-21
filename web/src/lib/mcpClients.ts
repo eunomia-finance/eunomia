@@ -3,7 +3,7 @@
 // same command, and a command naming a release that is not on npm fails for everyone who
 // copies it (mcpClients.test.ts holds this to the package's own version).
 
-export const MCP_VERSION = "0.3.6";
+export const MCP_VERSION = "0.4.0";
 
 /** The clients `eunomia-mcp init --client <id>` sets up by itself, in the order they are
  *  offered. `also` names the other programs the same choice sets up (they share a config);

@@ -117,7 +117,7 @@ Most others (Cursor, Gemini CLI, Windsurf, Kiro, Qwen Code, Cline, LM Studio, An
 | `sweep_float` | `amount?` | Sends the rest of the float back to the treasury. |
 | `float_status` | `last?` | The float's balance and what `call_service` bought (service, price, payee, tx hash). |
 | `request_budget` | `amount`, `hours`, `payees[]`, `task` | A link for the owner: their app shows the request and approves it with one signature (`set_task_budget`). The request is signed with the agent's key, so an edited link does not verify. |
-| `find_items` | `country` (+ `query?`) | **Not in the published release yet.** Gift cards, phone top-ups and eSIMs from the seller's catalogue (Bitrefill), each with the `productId` the next tools take. Free; creates nothing. |
+| `find_items` | `country` (+ `query?`) | Gift cards, phone top-ups and eSIMs from the seller's catalogue (Bitrefill), each with the `productId` the next tools take. Free; creates nothing. |
 | `quote_item` | `productId`, `denomination` | What one item costs in full, with nothing created: the seller's listed price in USDC, the bridge's fee, the total that would leave the float, whether it needs a recipient, and the amount a budget should ask for. |
 | `request_item_budget` | `productId`, `denomination` (+ `recipient?`, `hours?`) | A budget request link like `request_budget`'s, for one purchase: it names the agent's key and the bridge's Stellar address as payees, and carries the item, the seller's price, the bridge's fee and the total, signed, for the owner's app to show. |
 | `buy_item` | `productId`, `denomination`, `maxTotal` (+ `recipient?`, `waitSeconds?`, `another?`) | Creates the seller's invoice and one bridge order for exactly that invoice, checks one against the other, and pays the bridge's Stellar address from the float with **one classic payment carrying the order's memo**. Refused, with nothing signed, outside the same rules as `call_service` plus `maxTotal` and the operator's per-purchase ceiling. `stage` says where the purchase stands; calling it again resumes the same purchase. |
@@ -146,8 +146,6 @@ Stellar's x402 and MPP facilitators settle from a regular `G…` account only (s
 The agent's account needs ~3 XLM before the first `fund_float`. The USDC trustline it adds itself, the first time it funds a float (`eunomia-mcp trustline` does the same by hand).
 
 ### Buying real things: a seller on another chain
-
-*In the repository, not in the published release yet.*
 
 A gift card or a phone top-up is sold for USDC on Base; the treasury lives on Stellar. The agent still signs on Stellar only. `buy_item` creates the seller's invoice (Bitrefill, as a guest — no account), asks a bridge (ROZO's order API) for one order that delivers **exactly the invoice's amount to exactly the invoice's address**, and pays that order with one classic Stellar payment from the float, to the bridge's Stellar address, with the order's memo. The bridge pays the seller on Base; the seller delivers. The route was first walked on mainnet on 18 December 2026: 31 seconds from the Stellar payment to the code ([`docs/PURCHASE-TESTS.md`](../../docs/PURCHASE-TESTS.md)).
 
