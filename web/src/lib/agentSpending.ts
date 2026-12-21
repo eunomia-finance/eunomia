@@ -9,6 +9,7 @@
 // included. This module reads the ones the agent sent — to a service, or back to the treasury.
 import { useEffect, useMemo, useState } from "react";
 import { HORIZON_URL, USDC_ISSUER } from "../config";
+import { agentsKey } from "./agentRejections";
 import { catalogName } from "./agentSetup";
 import type { FeedEvent } from "./events";
 import { tx, useLang } from "./i18n";
@@ -103,26 +104,32 @@ const NONE: FeedEvent[] = [];
 /** What the treasury's current agent paid from its own account, as ledger rows. Empty while
  *  no agent is connected — there is no account to read. */
 export function useAgentSpending(
-  agent: string | null,
+  agent: string | readonly string[] | null,
   treasuryId: string | null,
   token: "XLM" | "USDC",
   refreshKey = 0,
 ): FeedEvent[] {
   const lang = useLang();
-  // Keyed by what it was read for, so a new agent or another treasury never shows the last one's rows.
+  // One agent on a v4 treasury, several on a v5 one. Keyed by what it was read for, so a new
+  // agent or another treasury never shows the last one's rows.
+  const agents = agentsKey(agent);
   const [read, setRead] = useState<{ key: string; rows: FeedEvent[] }>({ key: "", rows: NONE });
-  const key = agent && treasuryId ? `${agent}:${treasuryId}:${token}` : "";
+  const key = agents && treasuryId ? `${agents}:${treasuryId}:${token}` : "";
   useEffect(() => {
-    if (!agent || !treasuryId) return;
+    if (!agents || !treasuryId) return;
     let alive = true;
-    void fetchAgentSpending(agent)
-      .then((records) => alive && setRead({ key, rows: agentSpendingToFeed(records, { agent, treasuryId, token, usdcIssuer: USDC_ISSUER }) }))
-      // Horizon down: the ledger shows what it showed before this existed.
-      .catch(() => alive && setRead({ key, rows: NONE }));
+    void Promise.all(
+      agents.split(",").map((a) =>
+        fetchAgentSpending(a)
+          .then((records) => agentSpendingToFeed(records, { agent: a, treasuryId, token, usdcIssuer: USDC_ISSUER }))
+          // Horizon down: the ledger shows what it showed before this existed.
+          .catch(() => NONE),
+      ),
+    ).then((lists) => alive && setRead({ key, rows: lists.flat() }));
     return () => {
       alive = false;
     };
-  }, [agent, treasuryId, token, key, refreshKey]);
+  }, [agents, treasuryId, token, key, refreshKey]);
   const rows = key && read.key === key ? read.rows : NONE;
   return useMemo(() => {
     // The sentence is written when the rows are read; a language switch has to rewrite it.

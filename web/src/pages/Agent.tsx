@@ -1,14 +1,19 @@
-// The Leash: hand the treasury to an autonomous agent on a time-bound, spend-capped session
-// key the agent holds itself. An active Leash is the one ivory panel on this page — live cap,
-// countdown, revoke. Inactive, the page connects one: a command for the agent's machine, the
-// key it prints, and one button that does everything the key needs. The single-spender rule
-// lives in the provider.
-import { useEffect, useRef, useState } from "react";
+// The agents: hand the treasury to an autonomous agent on a time-bound, spend-capped key the
+// agent holds itself. Whoever may spend is the one contrasting panel on this page — on a v4
+// treasury the single Leash with its live cap, countdown and revoke; on a v5 treasury the
+// roster, one row per agent with a budget of its own. Below it the page connects an agent: a
+// command for the agent's machine, the key it prints, and one button that does everything the
+// key needs. The single-spender rule of v4 lives in the provider.
+import { useEffect, useMemo, useRef, useState } from "react";
 import BudgetRequestCard from "../components/BudgetRequestCard";
+import AgentRoster from "../components/agents/AgentRoster";
 import { EXPLORER, fmtXlm, shortAddr } from "../config";
+import { rosterRows } from "../lib/agentRoster";
 import { CATALOG_PAYEES, stepLabel, type SetupStep } from "../lib/agentSetup";
+import { countdown } from "../lib/countdown";
 import { docsUrl, tx, useLang } from "../lib/i18n";
 import { MCP_CLIENTS, initCommand, type McpClientId } from "../lib/mcpClients";
+import { MAX_AGENTS } from "../lib/treasuryV5";
 import { useNow } from "../lib/useNow";
 import { useTreasury } from "../state/useTreasury";
 
@@ -30,6 +35,11 @@ export default function Agent() {
   const [steps, setSteps] = useState<SetupStep[]>([]);
   // A budget request link (eunomia-mcp request_budget) lands here with its fields in the query.
   const [hasRequest, setHasRequest] = useState(() => new URLSearchParams(window.location.search).has("sig"));
+  // v5: with agents already listed, the form to connect one more stays folded until asked for.
+  const [adding, setAdding] = useState(false);
+  // …and the same form renews a budget: the agent whose row asked for it.
+  const [renewing, setRenewing] = useState<string | null>(null);
+  const formRef = useRef<HTMLElement>(null);
 
   const picked = client === "other" ? null : MCP_CLIENTS.find((c) => c.id === client);
   const command_ = initCommand(t.treasuryId ?? "<treasury id>", client === "other" ? undefined : client);
@@ -39,9 +49,14 @@ export default function Agent() {
     setTimeout(() => setCopied(false), 1400);
   };
 
+  const five = t.v5;
   const session = t.lifecycle?.session ?? null;
   const active = t.sessionActive && session;
-  const now = useNow(!!active);
+  const now = useNow(!!active || (!!five && five.agents.length > 0));
+  // The roster is recounted when the minute turns, not every second: a budget's state changes
+  // on that scale, and the rows read their own countdown from `now`.
+  const minute = Math.floor(now / 60_000);
+  const roster = useMemo(() => (five ? rosterRows(five, minute * 60) : []), [five, minute]);
 
   // Auto-refresh once the session lapses so the UI flips itself. Once per expiry: the clock
   // keeps ticking while the read is in flight, and every tick used to start another one.
@@ -59,7 +74,33 @@ export default function Agent() {
   const doConnect = async () => {
     setErr("");
     const res = await t.connectAgent(cap, hours, agentKey, { catalog }, setSteps);
-    if (!res.ok) setErr(res.msg);
+    if (!res.ok) {
+      setErr(res.msg);
+      return;
+    }
+    if (five) {
+      // The new row says the rest; the form goes back to being folded and empty.
+      setAdding(false);
+      setRenewing(null);
+      setAgentKey("");
+      setSteps([]);
+    }
+  };
+
+  const openForm = (agent: string | null) => {
+    setErr("");
+    setSteps([]);
+    setRenewing(agent);
+    setAgentKey(agent ?? "");
+    setAdding(true);
+    requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
+  const closeForm = () => {
+    setAdding(false);
+    setRenewing(null);
+    setAgentKey("");
+    setErr("");
+    setSteps([]);
   };
 
   if (t.legacy) {
@@ -135,6 +176,163 @@ export default function Agent() {
     </>
   );
 
+  // What the owner sets for the agent, and the one button. Shared by the three shapes of the
+  // form: a first agent, one more agent, and a budget renewed.
+  const budgetFields = (
+    <>
+      <div className="two">
+        <label className="lab">
+          <span className="eyebrow">{tx(`At most (${t.tokenCode})`, `En fazla (${t.tokenCode})`)}</span>
+          <input className="field field--mono" inputMode="decimal" aria-label={tx(`Session spending cap in ${t.tokenCode}`, `Harcama tavanı (${t.tokenCode})`)} value={cap} onChange={(e) => setCap(e.target.value)} />
+        </label>
+        <label className="lab">
+          <span className="eyebrow">{tx("Hours (720 = 30 days)", "Saat (720 = 30 gün)")}</span>
+          <input className="field field--mono" inputMode="decimal" aria-label={tx("Session duration in hours", "Yetki süresi (saat)")} value={hours} onChange={(e) => setHours(e.target.value)} />
+        </label>
+      </div>
+      <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 13.5, cursor: "pointer" }}>
+        <input type="checkbox" checked={catalog} onChange={(e) => setCatalog(e.target.checked)} style={{ marginTop: 3 }} />
+        <span>
+          {tx(
+            "Let it buy from the service catalog (web reading, search, images, Stellar data).",
+            "Servis kataloğundan alışveriş yapabilsin (sayfa okuma, arama, görsel, Stellar verisi).",
+          )}
+          <span className="panel__note" style={{ display: "block" }}>
+            {tx(
+              `Approves the catalog's ${CATALOG_PAYEES.length} settlement addresses as payees: ${CATALOG_PAYEES.map((c) => shortAddr(c.address)).join(", ")}. Remove them on Payments any time.`,
+              `Kataloğun ${CATALOG_PAYEES.length} ödeme adresini alıcı olarak onaylar: ${CATALOG_PAYEES.map((c) => shortAddr(c.address)).join(", ")}. Ödemeler sayfasından istediğin an çıkarırsın.`,
+            )}
+          </span>
+        </span>
+      </label>
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+        <button className="btn btn--gold" onClick={() => void doConnect()} disabled={!!t.busy} type="button">
+          {t.busy === "session"
+            ? tx("Connecting…", "Bağlanıyor…")
+            : renewing
+              ? tx("Renew the budget", "Bütçeyi yenile")
+              : tx("Connect agent", "Ajanı bağla")}
+        </button>
+        {five && roster.length > 0 && (
+          <button className="linkbtn" onClick={closeForm} disabled={!!t.busy} type="button">
+            {tx("cancel", "vazgeç")}
+          </button>
+        )}
+      </div>
+      <div className="panel__note">
+        {tx(
+          "Your wallet asks you to sign a few times in a row — once for each line that appears below. The agent's secret never leaves its machine.",
+          "Cüzdanın art arda birkaç imza ister — aşağıda çıkan her satır için bir tane. Ajanın gizli anahtarı kendi bilgisayarından çıkmaz.",
+        )}
+      </div>
+      {steps.length > 0 && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }} aria-live="polite">
+          {steps.map((s) => (
+            <div
+              key={s.id}
+              style={{
+                display: "flex",
+                gap: 8,
+                fontSize: 13.5,
+                color: s.status === "failed" ? "var(--red)" : s.status === "todo" ? "var(--ink-2)" : "var(--ink)",
+              }}
+            >
+              <span className="num" style={{ width: 14, flex: "none", textAlign: "center" }}>{STEP_MARK[s.status]}</span>
+              <span>
+                {stepLabel(s)}
+                {s.status === "signing" ? tx(" — waiting for your signature", " — imzan bekleniyor") : ""}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+      {err && <div className="err">{err}</div>}
+    </>
+  );
+
+  const connectForm = (
+    <section className="panel panel--pad" ref={formRef}>
+      <div className="eyebrow">{tx("Agent", "Ajan")}</div>
+      <div className="panel__title">
+        {five && roster.length > 0 ? tx("Connect another agent.", "Bir ajan daha bağla.") : tx("Connect your agent.", "Ajanını bağla.")}
+      </div>
+      <div className="panel__note">
+        {five && roster.length > 0
+          ? tx(
+              "It gets a key and a budget of its own. The agents you already connected keep theirs: one spending does not use up another's.",
+              "Kendi anahtarını ve kendi bütçesini alır. Bağlı ajanlarınki yerinde kalır: birinin harcaması ötekinin bütçesinden düşmez.",
+            )
+          : tx(
+              "Three things: run one command, paste what it prints, press one button. After that the agent pays on its own — no popups — and every payment is still checked against your rules. Revoke any time.",
+              "Üç iş: bir komut çalıştır, yazdığını yapıştır, bir düğmeye bas. Sonrasında ajan kendisi öder — onay penceresi yok — ve her ödeme yine kurallarından geçer. İstediğin an iptal edersin.",
+            )}
+      </div>
+
+      <div className="steps" style={{ marginTop: 6 }}>
+        <div className="step">
+          <span className="step__n">1</span>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: 13.5, marginBottom: 6 }}>
+              {tx(
+                "Pick your AI client. Then open a terminal on that computer (on Windows: Start → PowerShell), paste this and press Enter. Not in the chat window — in the terminal.",
+                "Kullandığın programı seç. Sonra o bilgisayarda terminali aç (Windows'ta: Başlat → PowerShell), bunu yapıştır ve Enter'a bas. Sohbet penceresine değil — terminale.",
+              )}
+            </div>
+            {command}
+            <div className="panel__note" style={{ marginTop: 6 }}>
+              {tx(
+                "It needs Node.js (nodejs.org). If you chose Claude Desktop, quit it completely first — it overwrites its settings when it closes.",
+                "Node.js gerekir (nodejs.org). Claude Desktop'ı seçtiysen önce onu tamamen kapat — kapanırken ayarlarının üstüne yazıyor.",
+              )}
+            </div>
+          </div>
+        </div>
+        <div className="step">
+          <span className="step__n">2</span>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <label className="lab">
+              <span style={{ fontSize: 13.5 }}>
+                {tx("Paste the agent public key the command printed.", "Komutun yazdığı “Agent public key” adresini yapıştır.")}
+              </span>
+              <input
+                className="field field--mono"
+                aria-label={tx("Agent public key", "Ajan adresi")}
+                placeholder={tx("G… — the line that starts with “Agent public key”", "G… — “Agent public key” ile başlayan satır")}
+                spellCheck={false}
+                value={agentKey}
+                onChange={(e) => setAgentKey(e.target.value)}
+              />
+            </label>
+          </div>
+        </div>
+        <div className="step">
+          <span className="step__n">3</span>
+          <div style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: 10 }}>
+            <div style={{ fontSize: 13.5 }}>
+              {tx("Set how much it may spend and for how long, then connect it.", "Ne kadar ve ne süreyle harcayabileceğini belirle, sonra bağla.")}
+            </div>
+            {budgetFields}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+
+  // Renewing needs no command and no key: the agent has both. Two numbers and one signature.
+  const renewForm = renewing && (
+    <section className="panel panel--pad" ref={formRef}>
+      <div className="eyebrow">{tx("Renew a budget", "Bütçe yenile")} · <span className="num">{shortAddr(renewing)}</span></div>
+      <div className="panel__title">{tx("A new budget for this agent.", "Bu ajana yeni bütçe.")}</div>
+      <div className="panel__note">
+        {tx(
+          "It replaces the one it has: what it spent so far is not carried over, and the time starts now. Its key stays the same, so nothing changes on the agent's machine.",
+          "Şimdiki bütçenin yerine geçer: o güne kadar harcadığı sayılmaz, süre şimdi başlar. Anahtarı aynı kalır; ajanın bilgisayarında bir şey değişmez.",
+        )}
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 6 }}>{budgetFields}</div>
+    </section>
+  );
+
   return (
     <div className="page">
       <div className="page__main">
@@ -151,11 +349,28 @@ export default function Agent() {
           </div>
         )}
         {hasRequest && <BudgetRequestCard onDone={() => setHasRequest(false)} />}
-        {active && session ? (
+        {five ? (
+          <>
+            {roster.length > 0 && (
+              <AgentRoster
+                rows={roster}
+                tokenCode={t.tokenCode}
+                now={now}
+                busy={t.busy !== null}
+                canAdd={!adding}
+                onAdd={() => openForm(null)}
+                onRenew={(agent) => openForm(agent)}
+                onRevoke={(agent) => void t.revokeAgentBudget(agent)}
+                onRevokeAll={() => void t.revokeAllBudgets()}
+              />
+            )}
+            {roster.length === 0 ? connectForm : adding ? (renewing ? renewForm : connectForm) : null}
+          </>
+        ) : active && session ? (
           <section className="verdict">
             <div style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }}>
               <div className="eyebrow">
-                {tx("Agent connected · may spend for", "Ajan bağlı · yetkisi")} {countdown(Number(session.valid_until) * 1000 - now)}
+                {tx("Agent connected · may spend for", "Ajan bağlı · yetkisi")} {countdown(Number(session.valid_until) * 1000 - now, { seconds: true })}
                 {tx("", " daha açık")}
               </div>
               <div className="verdict__line">
@@ -187,121 +402,7 @@ export default function Agent() {
             </div>
           </section>
         ) : (
-          <section className="panel panel--pad">
-            <div className="eyebrow">{tx("Agent", "Ajan")}</div>
-            <div className="panel__title">{tx("Connect your agent.", "Ajanını bağla.")}</div>
-            <div className="panel__note">
-              {tx(
-                "Three things: run one command, paste what it prints, press one button. After that the agent pays on its own — no popups — and every payment is still checked against your rules. Revoke any time.",
-                "Üç iş: bir komut çalıştır, yazdığını yapıştır, bir düğmeye bas. Sonrasında ajan kendisi öder — onay penceresi yok — ve her ödeme yine kurallarından geçer. İstediğin an iptal edersin.",
-              )}
-            </div>
-
-            <div className="steps" style={{ marginTop: 6 }}>
-              <div className="step">
-                <span className="step__n">1</span>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: 13.5, marginBottom: 6 }}>
-                    {tx(
-                      "Pick your AI client. Then open a terminal on that computer (on Windows: Start → PowerShell), paste this and press Enter. Not in the chat window — in the terminal.",
-                      "Kullandığın programı seç. Sonra o bilgisayarda terminali aç (Windows'ta: Başlat → PowerShell), bunu yapıştır ve Enter'a bas. Sohbet penceresine değil — terminale.",
-                    )}
-                  </div>
-                  {command}
-                  <div className="panel__note" style={{ marginTop: 6 }}>
-                    {tx(
-                      "It needs Node.js (nodejs.org). If you chose Claude Desktop, quit it completely first — it overwrites its settings when it closes.",
-                      "Node.js gerekir (nodejs.org). Claude Desktop'ı seçtiysen önce onu tamamen kapat — kapanırken ayarlarının üstüne yazıyor.",
-                    )}
-                  </div>
-                </div>
-              </div>
-              <div className="step">
-                <span className="step__n">2</span>
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <label className="lab">
-                    <span style={{ fontSize: 13.5 }}>
-                      {tx("Paste the agent public key the command printed.", "Komutun yazdığı “Agent public key” adresini yapıştır.")}
-                    </span>
-                    <input
-                      className="field field--mono"
-                      aria-label={tx("Agent public key", "Ajan adresi")}
-                      placeholder={tx("G… — the line that starts with “Agent public key”", "G… — “Agent public key” ile başlayan satır")}
-                      spellCheck={false}
-                      value={agentKey}
-                      onChange={(e) => setAgentKey(e.target.value)}
-                    />
-                  </label>
-                </div>
-              </div>
-              <div className="step">
-                <span className="step__n">3</span>
-                <div style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: 10 }}>
-                  <div style={{ fontSize: 13.5 }}>
-                    {tx("Set how much it may spend and for how long, then connect it.", "Ne kadar ve ne süreyle harcayabileceğini belirle, sonra bağla.")}
-                  </div>
-                  <div className="two">
-                    <label className="lab">
-                      <span className="eyebrow">{tx(`At most (${t.tokenCode})`, `En fazla (${t.tokenCode})`)}</span>
-                      <input className="field field--mono" inputMode="decimal" aria-label={tx(`Session spending cap in ${t.tokenCode}`, `Harcama tavanı (${t.tokenCode})`)} value={cap} onChange={(e) => setCap(e.target.value)} />
-                    </label>
-                    <label className="lab">
-                      <span className="eyebrow">{tx("Hours (720 = 30 days)", "Saat (720 = 30 gün)")}</span>
-                      <input className="field field--mono" inputMode="decimal" aria-label={tx("Session duration in hours", "Yetki süresi (saat)")} value={hours} onChange={(e) => setHours(e.target.value)} />
-                    </label>
-                  </div>
-                  <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 13.5, cursor: "pointer" }}>
-                    <input type="checkbox" checked={catalog} onChange={(e) => setCatalog(e.target.checked)} style={{ marginTop: 3 }} />
-                    <span>
-                      {tx(
-                        "Let it buy from the service catalog (web reading, search, images, Stellar data).",
-                        "Servis kataloğundan alışveriş yapabilsin (sayfa okuma, arama, görsel, Stellar verisi).",
-                      )}
-                      <span className="panel__note" style={{ display: "block" }}>
-                        {tx(
-                          `Approves the catalog's ${CATALOG_PAYEES.length} settlement addresses as payees: ${CATALOG_PAYEES.map((c) => shortAddr(c.address)).join(", ")}. Remove them on Payments any time.`,
-                          `Kataloğun ${CATALOG_PAYEES.length} ödeme adresini alıcı olarak onaylar: ${CATALOG_PAYEES.map((c) => shortAddr(c.address)).join(", ")}. Ödemeler sayfasından istediğin an çıkarırsın.`,
-                        )}
-                      </span>
-                    </span>
-                  </label>
-                  <div>
-                    <button className="btn btn--gold" onClick={() => void doConnect()} disabled={!!t.busy} type="button">
-                      {t.busy === "session" ? tx("Connecting…", "Bağlanıyor…") : tx("Connect agent", "Ajanı bağla")}
-                    </button>
-                  </div>
-                  <div className="panel__note">
-                    {tx(
-                      "Your wallet asks you to sign a few times in a row — once for each line that appears below. The agent's secret never leaves its machine.",
-                      "Cüzdanın art arda birkaç imza ister — aşağıda çıkan her satır için bir tane. Ajanın gizli anahtarı kendi bilgisayarından çıkmaz.",
-                    )}
-                  </div>
-                  {steps.length > 0 && (
-                    <div style={{ display: "flex", flexDirection: "column", gap: 6 }} aria-live="polite">
-                      {steps.map((s) => (
-                        <div
-                          key={s.id}
-                          style={{
-                            display: "flex",
-                            gap: 8,
-                            fontSize: 13.5,
-                            color: s.status === "failed" ? "var(--red)" : s.status === "todo" ? "var(--ink-2)" : "var(--ink)",
-                          }}
-                        >
-                          <span className="num" style={{ width: 14, flex: "none", textAlign: "center" }}>{STEP_MARK[s.status]}</span>
-                          <span>
-                            {stepLabel(s)}
-                            {s.status === "signing" ? tx(" — waiting for your signature", " — imzan bekleniyor") : ""}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  {err && <div className="err">{err}</div>}
-                </div>
-              </div>
-            </div>
-          </section>
+          connectForm
         )}
 
         {/* The requests the agent filed on its own account (eunomia-mcp request_exception)
@@ -322,12 +423,26 @@ export default function Agent() {
                 <div className="panel__kv"><span>{tx("Per month, at most", "Ayda en fazla")}</span><span className="num">{fmtXlm(t.lifecycle.v4.monthlyLimit)} {t.tokenCode}</span></div>
               )}
               <div className="panel__kv"><span>{tx("Payees", "Alıcılar")}</span><span>{tx("approved list only", "yalnız onayladıkların")}</span></div>
+              {five && (
+                <div className="panel__kv">
+                  <span>{tx("You are asked", "Sana sorulur")}</span>
+                  <span>
+                    {askSummary(five.approval, t.tokenCode)}{" "}
+                    <a className="linkbtn" href="#approvals">{tx("change", "değiştir")}</a>
+                  </span>
+                </div>
+              )}
               <div className="panel__kv"><span>{tx("Revoke", "İptal")}</span><span>{tx("instant, from here", "anında, buradan")}</span></div>
               <div className="panel__note">
-                {tx(
-                  "Connecting an agent lets it sign without a popup. It lifts nothing — every payment is checked on Stellar.",
-                  "Ajanı bağlamak ona onay penceresi olmadan imza attırır. Hiçbir kuralı kaldırmaz — her ödeme Stellar'da denetlenir.",
-                )}
+                {five
+                  ? tx(
+                      `Each agent pays inside its own budget, and all of them together inside the limits above. Up to ${MAX_AGENTS} agents.`,
+                      `Her ajan kendi bütçesinin içinde, hepsi birlikte yukarıdaki sınırların içinde öder. En çok ${MAX_AGENTS} ajan.`,
+                    )
+                  : tx(
+                      "Connecting an agent lets it sign without a popup. It lifts nothing — every payment is checked on Stellar.",
+                      "Ajanı bağlamak ona onay penceresi olmadan imza attırır. Hiçbir kuralı kaldırmaz — her ödeme Stellar'da denetlenir.",
+                    )}
               </div>
             </>
           ) : (
@@ -335,7 +450,7 @@ export default function Agent() {
           )}
         </section>
 
-        {active ? (
+        {active || (five && roster.length > 0) ? (
           <section className="panel panel--pad">
             <div className="eyebrow">{tx("Same agent, another client or a new release", "Aynı ajan, başka program ya da yeni sürüm")}</div>
             <div className="panel__note" style={{ marginBottom: 6 }}>
@@ -362,13 +477,14 @@ export default function Agent() {
   );
 }
 
-function countdown(ms: number): string {
-  if (ms <= 0) return tx("expired", "süresi doldu");
-  const s = Math.floor(ms / 1000);
-  const d = Math.floor(s / 86400);
-  const h = Math.floor((s % 86400) / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  if (d > 0) return tx(`${d} d ${h} h`, `${d} gün ${h} sa`);
-  if (h > 0) return tx(`${h} h ${m} m`, `${h} sa ${m} dk`);
-  return tx(`${m} m ${s % 60} s`, `${m} dk ${s % 60} sn`);
+/** When the owner is asked, in a few words: the side panel's one line. */
+function askSummary(a: { askEnabled: boolean; askAbove: bigint; askNewPayee: boolean }, unit: string): string {
+  const above = !a.askEnabled
+    ? null
+    : a.askAbove === 0n
+      ? tx("every payment", "her ödeme")
+      : tx(`above ${fmtXlm(a.askAbove)} ${unit}`, `${fmtXlm(a.askAbove)} ${unit} üstü`);
+  const payee = a.askNewPayee ? tx("a new payee", "yeni alıcı") : null;
+  const parts = [above, payee].filter(Boolean);
+  return parts.length ? parts.join(" · ") : tx("never", "hiç");
 }

@@ -27,13 +27,17 @@ export interface NetworkConfig {
   /** the treasury factory and registry this app creates and finds treasuries through */
   factoryId: string;
   registryId: string;
+  /** the v5 treasury factory, beside the one above; "" until it is deployed, and then new
+   *  treasuries are created through it (config.ts, `OPENS_V5`) */
+  factoryV5Id: string;
   /** any existing account: simulations need a source, and nothing is signed or sent from it */
   simulationSource: string;
 }
 
 /** Mainnet. The empty RPC is not a default: it depends on the host the build is for, and a
  *  build refuses to run until EUNOMIA_RPC_URL sets it. The factory and registry can be
- *  overridden from the environment (EUNOMIA_FACTORY_ID, EUNOMIA_REGISTRY_ID). */
+ *  overridden from the environment (EUNOMIA_FACTORY_ID, EUNOMIA_REGISTRY_ID,
+ *  EUNOMIA_FACTORY_V5_ID). */
 export const PUBNET: NetworkConfig = {
   name: "pubnet",
   label: "Mainnet",
@@ -53,6 +57,10 @@ export const PUBNET: NetworkConfig = {
   // registry that checks ownership. Both have no admin.
   factoryId: "CBO5F4MRST2BH4W3SSXSQXKFBTK5Y5AWNTVDH47KO65MXJTBTYSFUPEB",
   registryId: "CCQQBCR55OZKAGHNIWOOX265XTYITLOAXITLTPJTZNYEOJYT2QDZTNXB",
+  // The v5 factory (a budget per agent, payments held for approval, a second approver), with
+  // the same registry and the same deposit caps. Not deployed yet: the deployment writes its
+  // id here and the treasury's code hash in lib/treasuryWasm.ts, in the same change.
+  factoryV5Id: "",
   // Circle's USDC issuer: an account that exists for as long as the USDC this app holds does.
   simulationSource: "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
 };
@@ -77,6 +85,7 @@ export function resolveNetwork(env: Record<string, string | undefined>): Network
     rpcUrl: pick("EUNOMIA_RPC_URL") ?? PUBNET.rpcUrl,
     factoryId: pick("EUNOMIA_FACTORY_ID") ?? PUBNET.factoryId,
     registryId: pick("EUNOMIA_REGISTRY_ID") ?? PUBNET.registryId,
+    factoryV5Id: pick("EUNOMIA_FACTORY_V5_ID") ?? PUBNET.factoryV5Id,
   };
 
   const problems: string[] = [];
@@ -86,6 +95,10 @@ export function resolveNetwork(env: Record<string, string | undefined>): Network
   if (/testnet|futurenet/i.test(net.rpcUrl)) problems.push("EUNOMIA_RPC_URL: points at a test network");
   if (!CONTRACT_ID.test(net.factoryId)) problems.push("EUNOMIA_FACTORY_ID: the treasury factory (C…)");
   if (!CONTRACT_ID.test(net.registryId)) problems.push("EUNOMIA_REGISTRY_ID: the treasury registry (C…)");
+  // Optional, but never half-right: a typo here would send every new owner's signature to a
+  // contract that is not ours.
+  if (net.factoryV5Id && !CONTRACT_ID.test(net.factoryV5Id)) problems.push("EUNOMIA_FACTORY_V5_ID: the v5 treasury factory (C…), or leave it out");
+  if (net.factoryV5Id && net.factoryV5Id === net.factoryId) problems.push("EUNOMIA_FACTORY_V5_ID: the same contract as EUNOMIA_FACTORY_ID");
   if (problems.length) {
     throw new Error(`Refusing a build with missing or wrong settings:\n  ${problems.join("\n  ")}`);
   }

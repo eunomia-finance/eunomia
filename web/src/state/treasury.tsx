@@ -12,7 +12,7 @@ import {
   setActiveTreasury,
   setTreasuryId,
 } from "../lib/treasuryStore";
-import { createTreasury, type TreasurySetup } from "../lib/createTreasury";
+import { createTreasury, setupV5Problem, type TreasurySetup } from "../lib/createTreasury";
 import {
   addPayee,
   adminWithdraw,
@@ -66,7 +66,7 @@ import {
   releaseProblem,
   type DeskOutcome,
 } from "../lib/holdDesk";
-import { NETWORK_LABEL, shortAddr } from "../config";
+import { NETWORK_LABEL, OPENS_V5, shortAddr } from "../config";
 import { getContractXlmBalance, getXlmBalance } from "../lib/funding";
 import {
   agentAccountExists,
@@ -154,6 +154,15 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
   // The single-spender rule: while a session is active, payments must be signed by the
   // agent's key — the wallet's signature would be rejected on-chain.
   const sessionActive = !legacy && sessionIsActive(lifecycle?.session ?? null);
+
+  // Who pays from this treasury besides the owner. v4 has the one agent on the Leash; v5 has
+  // every agent with a budget, whether or not it still lets its agent pay (lib/agentRoster.ts
+  // tells those apart, against the page's own clock).
+  const sessionAgent = lifecycle?.session?.agent ?? null;
+  const agentKeys = useMemo<readonly string[]>(
+    () => (v5 ? v5.agents.map((a) => a.agent) : sessionAgent ? [sessionAgent] : []),
+    [v5, sessionAgent],
+  );
 
   const treasuries = useMemo(() => mergeTreasuries(localIds, registryIds), [localIds, registryIds]);
 
@@ -360,8 +369,35 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
         if (!cap.ok) return invalid(cap.msg);
         const hours = Number(extra.hours ?? "");
         if (!Number.isFinite(hours) || hours <= 0) return invalid(tx("Enter how many hours the Leash lasts.", "Yetkinin kaç saat süreceğini gir."));
-        if (cap.value > dailyLimit.value) return invalid(tx("The Leash cap can't be above the daily limit.", "Yetki tavanı günlük sınırı geçemez."));
+        // v4's one Leash lives inside the daily limit. A v5 budget is its own number: a
+        // month's worth may well be more than one day's.
+        if (!OPENS_V5 && cap.value > dailyLimit.value) return invalid(tx("The Leash cap can't be above the daily limit.", "Yetki tavanı günlük sınırı geçemez."));
         leash = { agent: agentKey, capXlm: cap.value, hours };
+      }
+      // v5: when the owner wants to be asked, and who else may answer. Read only on a build
+      // that creates v5 treasuries; the form does not offer them otherwise.
+      let ask: TreasurySetup["ask"];
+      let approver: string | undefined;
+      if (OPENS_V5) {
+        if (extra.askEnabled || extra.askNewPayee) {
+          const above = parseOptionalXlmAmount(extra.askEnabled ? (extra.askAbove ?? "") : "", "approval threshold");
+          if (!above.ok) return invalid(above.msg);
+          ask = { enabled: !!extra.askEnabled, aboveXlm: above.value, newPayee: !!extra.askNewPayee };
+        }
+        approver = (extra.approver ?? "").trim() || undefined;
+        if (approver && !isValidAgentKey(approver) && !isValidContractId(approver)) {
+          return invalid(tx("The second approver isn't a Stellar address (G… or C…).", "İkinci onaylayıcı bir Stellar adresi değil (G… ya da C…)."));
+        }
+        const problem = setupV5Problem(address, { leash, approver });
+        if (problem === "agent-is-owner") {
+          return invalid(tx("That is your own wallet's address — paste the key the command printed for the agent.", "Bu kendi cüzdanının adresi — komutun ajan için yazdığı adresi yapıştır."));
+        }
+        if (problem === "approver-is-owner") {
+          return invalid(tx("The second approver has to be somebody else — you can already answer every held payment.", "İkinci onaylayıcı başka biri olmalı — bekleyen her ödemeyi zaten sen cevaplayabilirsin."));
+        }
+        if (problem === "approver-is-agent") {
+          return invalid(tx("The second approver can't be the agent — whoever answers a held payment can't be the one asking.", "İkinci onaylayıcı ajan olamaz — bekleyen ödemeyi cevaplayan, soran olamaz."));
+        }
       }
       // Starting funds are not checked against the displayed balance on purpose: a smart
       // wallet's reading can lag a transfer by a ledger or two, and the chain refuses an
@@ -375,16 +411,22 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
       toast("info", tx("Creating your treasury — one confirmation in your wallet…", "Kasan oluşturuluyor — cüzdanında tek onay yeterli…"));
       try {
         // One signature: deploy + policy + payee + Leash + funding + registry, atomically.
-        const id = await createTreasury(await executorFor(address), {
+        const created = await createTreasury(await executorFor(address), {
           token: tokenIdOf(code),
           dailyXlm: dailyLimit.value,
           perTaskXlm: perTaskLimit.value,
           payees: payee ? [payee] : [],
           leash,
+          ask,
+          approver,
           fundXlm: fund.value,
           register: true,
           salt: extra.salt,
         });
+        const id = created.treasuryId;
+        // What went in may be less than what was asked for: the address can already hold
+        // part of its cap (createTreasury, `firstDepositWithinCap`).
+        const funded = Number(created.funded) / 10_000_000;
         setTreasuryId(address, id);
         setTreasuryIdState(id);
         setCreatingNew(false);
@@ -392,14 +434,16 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
         setRegistryIds((ids) => (ids.includes(id) ? ids : [...ids, id]));
         void logActivity({ walletAddress: address, treasuryId: id, action: "deploy" });
         void logActivity({ walletAddress: address, treasuryId: id, action: "register" });
-        if (fund.value > 0) void logActivity({ walletAddress: address, treasuryId: id, action: "fund", amountXlm: fund.value });
+        if (funded > 0) void logActivity({ walletAddress: address, treasuryId: id, action: "fund", amountXlm: funded });
         if (payee) void logActivity({ walletAddress: address, treasuryId: id, action: "whitelist" });
         if (leash) void logActivity({ walletAddress: address, treasuryId: id, action: "session_start" });
-        if (fund.value > 0) void refreshWalletXlm(address);
+        if (funded > 0) void refreshWalletXlm(address);
         const parts = [
-          fund.value > 0 ? tx(`funded with ${fund.value} XLM`, `${fund.value} XLM yatırıldı`) : null,
+          funded > 0 ? tx(`funded with ${funded} XLM`, `${funded} XLM yatırıldı`) : null,
           payee ? tx("first payee approved", "ilk alıcı onaylandı") : null,
           leash ? tx("Leash started", "ajanın yetkisi başladı") : null,
+          ask ? tx("approval rules set", "onay kuralları kondu") : null,
+          approver ? tx("second approver named", "ikinci onaylayıcı atandı") : null,
           tx("backed up on Stellar", "Stellar'da yedeklendi"),
         ].filter(Boolean);
         const msg =
@@ -1307,6 +1351,7 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
     lifecycle,
     legacy,
     sessionActive,
+    agentKeys,
     walletXlm,
     loading,
     busy,

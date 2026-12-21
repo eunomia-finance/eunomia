@@ -46,23 +46,35 @@ export function rejectionsToFeed(reqs: ExceptionRequest[], treasuryId: string): 
  *  is on a Leash — the entries live on the agent's account, so there is nowhere to read. */
 const NONE: FeedEvent[] = [];
 
-export function useAgentRejections(agent: string | null, treasuryId: string, refreshKey = 0): FeedEvent[] {
-  // Keyed by the agent it was read for, so a revoked Leash can't leave the previous agent's
-  // refusals on screen — and so nothing has to be cleared from inside the effect.
-  const [read, setRead] = useState<{ agent: string; rows: FeedEvent[] }>({ agent: "", rows: NONE });
+export function useAgentRejections(agent: string | readonly string[] | null, treasuryId: string, refreshKey = 0): FeedEvent[] {
+  // One agent on a v4 treasury, several on a v5 one. Keyed by who it was read for, so a
+  // revoked agent can't leave its refusals on screen — and so nothing has to be cleared from
+  // inside the effect. The key is a string, so a fresh array of the same agents reads nothing.
+  const key = agentsKey(agent);
+  const [read, setRead] = useState<{ key: string; rows: FeedEvent[] }>({ key: "", rows: NONE });
   useEffect(() => {
-    if (!agent) return;
+    if (!key) return;
     let alive = true;
-    void fetchAgentExceptions(agent, treasuryId)
-      .then((reqs) => alive && setRead({ agent, rows: rejectionsToFeed(reqs, treasuryId) }))
-      // Horizon down, or the agent account not created yet — the ledger simply has no
-      // refusals to show, which is also what it showed before this existed.
-      .catch(() => alive && setRead({ agent, rows: NONE }))
+    void Promise.all(
+      key.split(",").map((a) =>
+        fetchAgentExceptions(a, treasuryId)
+          .then((reqs) => rejectionsToFeed(reqs, treasuryId))
+          // Horizon down, or the agent account not created yet — the ledger simply has no
+          // refusals to show for that agent, which is also what it showed before this existed.
+          .catch(() => NONE),
+      ),
+    ).then((lists) => alive && setRead({ key, rows: lists.flat() }));
     return () => {
       alive = false;
     };
-  }, [agent, treasuryId, refreshKey]);
-  return agent && read.agent === agent ? read.rows : NONE;
+  }, [key, treasuryId, refreshKey]);
+  return key && read.key === key ? read.rows : NONE;
+}
+
+/** One agent or several as one stable string: what an effect can depend on. */
+export function agentsKey(agent: string | readonly string[] | null): string {
+  if (!agent) return "";
+  return typeof agent === "string" ? agent : [...agent].sort().join(",");
 }
 
 /** One minute: the app logs its telemetry row the same second the contract answers, and the

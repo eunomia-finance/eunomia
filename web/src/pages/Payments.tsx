@@ -99,7 +99,7 @@ export default function Payments() {
     setPayeeErr("");
     const addr = newPayee.trim();
     if (addr !== approveAnyway && (await payeeLacksTrustline(addr, t.tokenCode))) {
-      const own = addr === t.lifecycle?.session?.agent ? tx("This is your agent's own key. ", "Bu, ajanının kendi anahtarı. ") : "";
+      const own = t.agentKeys.includes(addr) ? tx("This is your agent's own key. ", "Bu, ajanının kendi anahtarı. ") : "";
       setPayeeErr(
         `${own}${tx(
           "This account has no USDC trustline, so the token refuses every payment to it (error #13) — approving it won't change that. ",
@@ -160,10 +160,10 @@ export default function Payments() {
   );
   // And the refusals it met: the contract leaves no event and no transaction behind when it
   // reverts, so the record is the request the agent filed on its own account.
-  const agentRefusals = useAgentRejections(t.lifecycle?.session?.agent ?? null, treasuryId, t.refreshKey);
+  const agentRefusals = useAgentRejections(t.agentKeys, treasuryId, t.refreshKey);
   // And what it paid services out of its task money, from its own account (`spent`). What it
   // sent back to the treasury is not a payment and stays on the Overview and Activity pages.
-  const agentSpending = useAgentSpending(t.lifecycle?.session?.agent ?? null, treasuryId, t.tokenCode, t.refreshKey);
+  const agentSpending = useAgentSpending(t.agentKeys, treasuryId, t.tokenCode, t.refreshKey);
   const agentSpent = useMemo(() => agentSpending.filter((e) => e.kind === "spent"), [agentSpending]);
   const decisions = useMemo(
     () =>

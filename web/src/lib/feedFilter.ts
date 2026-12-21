@@ -6,6 +6,7 @@ import type { FeedEvent } from "./events";
 export type KindGroup =
   | "payments"
   | "blocked"
+  | "asked"
   | "fund"
   | "deploy"
   | "whitelist"
@@ -18,11 +19,16 @@ export const KIND_GROUPS: Record<KindGroup, readonly string[]> = {
   // service out of its task money, and what it sent back.
   payments: ["paid", "spent"],
   blocked: ["blocked"],
+  // v5: a payment the treasury held for a yes or a no, and the answer it got. The `paid` that
+  // follows an approval is a payment like any other and stays with the payments.
+  asked: ["held", "approved", "declined"],
   fund: ["fund", "swept"],
   deploy: ["deploy"],
   whitelist: ["whitelist", "payee_add", "payee_rm"],
-  leash: ["leash", "revoked"],
-  lifecycle: ["lifecycle", "paused", "agent"],
+  // `budget` is v5's Leash, one per agent.
+  leash: ["leash", "revoked", "budget"],
+  // …and the rules about asking are part of how the treasury is run.
+  lifecycle: ["lifecycle", "paused", "agent", "approval", "approver"],
   zk: ["attested", "escrowed", "released", "refunded"],
 };
 
@@ -40,7 +46,7 @@ export function groupOfKind(kind: string): KindGroup | null {
  *  and only two of these colours mean anything — a rejection is red, everything the rules
  *  let through is green, and the rest is neutral. */
 export function kindColor(kind: string): string {
-  if (kind === "blocked") return "var(--red)";
+  if (kind === "blocked" || kind === "declined") return "var(--red)";
   if (kind === "fund" || kind === "deploy" || kind === "paid" || kind === "spent") return "var(--green)";
   return "var(--ink-2)";
 }

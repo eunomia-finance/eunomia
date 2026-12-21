@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { factorySetupArgs, firstDepositWithinCap, freshSalt, predictTreasuryId } from "./createTreasury";
+import {
+  factorySetupArgs,
+  factorySetupArgsV5,
+  firstDepositWithinCap,
+  freshSalt,
+  predictTreasuryId,
+  predictTreasuryIdV5,
+  setupV5Problem,
+} from "./createTreasury";
 import { XLM_SAC } from "./userTreasury";
 
 describe("predictTreasuryId", () => {
@@ -116,5 +124,93 @@ describe("firstDepositWithinCap — the first deposit when the address may alrea
     expect(firstDepositWithinCap(250_000_000n, 0n, 999_000_000_000n)).toBe(250_000_000n);
     expect(firstDepositWithinCap(0n, CAP, 0n)).toBe(0n);
     expect(firstDepositWithinCap(-5n, CAP, 0n)).toBe(0n);
+  });
+});
+
+describe("predictTreasuryIdV5 — a v5 treasury's address belongs to its owner", () => {
+  // The same vector the factory's own test pins (contracts/treasury_factory_v5/src/test.rs,
+  // `the_address_is_the_arithmetic_the_app_does`): mainnet's passphrase, a factory at this
+  // address, a salt of thirty-two sevens. The contract computed these; the app has to agree,
+  // or an agent connected during setup is handed a key for a treasury that never exists.
+  const FACTORY = "CBQHNAXSI55GX2GN6D67GK7BHVPSLJUGZQEU7WJ5LKR5PNUCGLIMAO4K";
+  const MAINNET = "Public Global Stellar Network ; September 2015";
+
+  it("lands where the factory says, for an account owner and for a smart-wallet owner", () => {
+    expect(predictTreasuryIdV5(AGENT, salt, FACTORY, MAINNET)).toBe("CAULYEYWPQTFAHMP3RRCQT7U4YDIH3WP4XH2LHMNXIKIEMSWKF54RPZ7");
+    expect(predictTreasuryIdV5(OWNER, salt, FACTORY, MAINNET)).toBe("CB4GR7YFC3JWROFFLU7TQGRHYI5N4IJ422FCE6GJKRXFWMY24QZBXRZU");
+  });
+
+  it("moves with the owner, the salt, the factory and the network", () => {
+    const here = predictTreasuryIdV5(AGENT, salt, FACTORY, MAINNET);
+    expect(predictTreasuryIdV5(PAYEE, salt, FACTORY, MAINNET)).not.toBe(here);
+    expect(predictTreasuryIdV5(AGENT, Buffer.alloc(32, 8), FACTORY, MAINNET)).not.toBe(here);
+    expect(predictTreasuryIdV5(AGENT, salt, "CBEPVXK6BN2FZ3IYHV5KQUGROFHNBWBYHKHRZ5U3O7UWGIOPFOFE4ZE7", MAINNET)).not.toBe(here);
+    expect(predictTreasuryIdV5(AGENT, salt, FACTORY, "Test SDF Network ; September 2015")).not.toBe(here);
+    // …and is not the address the v4 factory would give the same salt.
+    expect(predictTreasuryId(salt, FACTORY, MAINNET)).not.toBe(here);
+  });
+});
+
+describe("factorySetupArgsV5", () => {
+  const base = { dailyXlm: 50, perTaskXlm: 10, payees: [PAYEE], fundXlm: 20, register: true };
+
+  it("gives the agent connected during setup a budget of its own, open to any accepted payee", () => {
+    const s = factorySetupArgsV5(OWNER, { ...base, leash: { agent: AGENT, capXlm: 30, hours: 24 } }, 1_800_000_000, salt);
+    expect(s.budgets).toEqual([{ agent: AGENT, valid_until: 1_800_086_400n, limit: 300_000_000n, payees: [] }]);
+    expect(s.daily_limit).toBe(500_000_000n);
+    expect(s.per_task_limit).toBe(100_000_000n);
+    expect(s.fund).toBe(200_000_000n);
+    expect(s.payees).toEqual([PAYEE]);
+    expect(s.salt).toBe(salt);
+  });
+
+  it("asks nothing and names nobody unless the owner said so", () => {
+    const s = factorySetupArgsV5(OWNER, base, 1, salt);
+    expect(s.budgets).toEqual([]);
+    expect(s.ask_enabled).toBe(false);
+    expect(s.ask_above).toBe(0n);
+    expect(s.ask_new_payee).toBe(false);
+    expect(s.approver).toEqual([]);
+  });
+
+  it("carries the threshold in stroops, the new-payee question and the second approver", () => {
+    const s = factorySetupArgsV5(OWNER, { ...base, ask: { enabled: true, aboveXlm: 2.5, newPayee: true }, approver: PAYEE }, 1, salt);
+    expect(s.ask_enabled).toBe(true);
+    expect(s.ask_above).toBe(25_000_000n);
+    expect(s.ask_new_payee).toBe(true);
+    expect(s.approver).toEqual([PAYEE]);
+  });
+
+  it("never carries a threshold whose question is switched off", () => {
+    // The factory passes a non-zero threshold on even with both questions off; a number the
+    // owner unticked must not reach the chain as a rule.
+    const s = factorySetupArgsV5(OWNER, { ...base, ask: { enabled: false, aboveXlm: 5, newPayee: true } }, 1, salt);
+    expect(s.ask_enabled).toBe(false);
+    expect(s.ask_above).toBe(0n);
+    expect(s.ask_new_payee).toBe(true);
+  });
+
+  it("asks about every payment when the threshold is zero", () => {
+    const s = factorySetupArgsV5(OWNER, { ...base, ask: { enabled: true, aboveXlm: 0, newPayee: false } }, 1, salt);
+    expect(s.ask_enabled).toBe(true);
+    expect(s.ask_above).toBe(0n);
+  });
+});
+
+describe("setupV5Problem — what the treasury would refuse, said before the wallet opens", () => {
+  const leash = { agent: AGENT, capXlm: 5, hours: 1 };
+
+  it("passes a setup with an agent and a second approver who are three different addresses", () => {
+    expect(setupV5Problem(OWNER, { leash, approver: PAYEE })).toBeNull();
+    expect(setupV5Problem(OWNER, {})).toBeNull();
+  });
+
+  it("refuses the owner as their own agent or their own second approver", () => {
+    expect(setupV5Problem(AGENT, { leash })).toBe("agent-is-owner");
+    expect(setupV5Problem(OWNER, { approver: OWNER })).toBe("approver-is-owner");
+  });
+
+  it("refuses an approver who is the agent: the one who answers cannot be the one who asks", () => {
+    expect(setupV5Problem(OWNER, { leash, approver: AGENT })).toBe("approver-is-agent");
   });
 });

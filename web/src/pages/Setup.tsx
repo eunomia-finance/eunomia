@@ -5,7 +5,7 @@
 // treasury by id is a single quiet line under the form.
 import { useEffect, useState } from "react";
 import { useTreasury } from "../state/useTreasury";
-import { freshSalt, predictTreasuryId } from "../lib/createTreasury";
+import { freshSalt, predictNewTreasuryId } from "../lib/createTreasury";
 import { needsFunding, MIN_XLM } from "../lib/funding";
 import { tx, useLang } from "../lib/i18n";
 import { initCommand as mcpInitCommand } from "../lib/mcpClients";
@@ -15,7 +15,7 @@ import RecoveryRestore from "../components/RecoveryRestore";
 import type { TokenCode } from "../lib/token";
 import { errText } from "../lib/wallet-errors";
 import { connectPasskey } from "../lib/walletKit";
-import { shortAddr } from "../config";
+import { OPENS_V5, shortAddr } from "../config";
 
 export default function Setup() {
   useLang();
@@ -33,7 +33,16 @@ export default function Setup() {
   // The salt decides the treasury's address, so it is drawn when the form opens, not at the
   // moment of signing: an agent connected below needs that address before it exists.
   const [salt, setSalt] = useState(freshSalt);
-  const initCommand = mcpInitCommand(predictTreasuryId(salt));
+  // A v5 treasury's address also depends on who owns it, so there is none to name until a
+  // wallet is connected — and the form that shows the command is not drawn before that.
+  const initCommand = mcpInitCommand(t.address ? predictNewTreasuryId(t.address, salt) : "<treasury id>");
+  // v5: when the owner wants to be asked, and who else may answer. Folded like the other
+  // optional parts; closing the fold clears it, so nothing hidden is ever sent.
+  const [withAsk, setWithAsk] = useState(false);
+  const [askEnabled, setAskEnabled] = useState(true);
+  const [askAbove, setAskAbove] = useState("5");
+  const [askNewPayee, setAskNewPayee] = useState(true);
+  const [approver, setApprover] = useState("");
   const [copied, setCopied] = useState(false);
   const copyInit = () => {
     void navigator.clipboard?.writeText(initCommand);
@@ -100,7 +109,16 @@ export default function Setup() {
 
   const doDeploy = async () => {
     setErr("");
-    const res = await t.deploy(daily, perTask, { payee, agentKey, capXlm: cap, hours, fundXlm, token, salt });
+    const res = await t.deploy(daily, perTask, {
+      payee,
+      agentKey,
+      capXlm: cap,
+      hours,
+      fundXlm,
+      token,
+      salt,
+      ...(withAsk ? { askEnabled, askAbove, askNewPayee, approver } : {}),
+    });
     if (!res.ok && res.validation) setErr(res.msg);
     // A failed attempt may still have reached the chain, and an address can be deployed to
     // only once. Draw a new one — unless an agent's key was already made for this one, in
@@ -121,6 +139,10 @@ export default function Setup() {
   const toggleAgent = () => {
     if (withAgent) setAgentKey("");
     setWithAgent((v) => !v);
+  };
+  const toggleAsk = () => {
+    if (withAsk) setApprover("");
+    setWithAsk((v) => !v);
   };
 
   // ---- connect gate -------------------------------------------------------------
@@ -278,13 +300,23 @@ export default function Setup() {
             <button className={`chip${withAgent ? " is-on" : ""}`} onClick={toggleAgent} type="button" aria-expanded={withAgent}>
               {withAgent ? "− " : "+ "}{tx("Connect an agent now", "Şimdi bir ajan bağla")}
             </button>
+            {OPENS_V5 && (
+              <button className={`chip${withAsk ? " is-on" : ""}`} onClick={toggleAsk} type="button" aria-expanded={withAsk}>
+                {withAsk ? "− " : "+ "}{tx("Ask me before some payments", "Bazı ödemeleri bana sor")}
+              </button>
+            )}
           </div>
-          {!withPayee && !withAgent && (
+          {!withPayee && !withAgent && !withAsk && (
             <div className="panel__note">
-              {tx(
-                "Both can wait: you connect the agent on the Agent page after the treasury is open.",
-                "İkisi de bekleyebilir: ajanı, kasa açıldıktan sonra Ajan sayfasından bağlarsın.",
-              )}
+              {OPENS_V5
+                ? tx(
+                    "All three can wait: you connect agents on the Agent page and set what you are asked about on Approvals, after the treasury is open.",
+                    "Üçü de bekleyebilir: ajanları Ajan sayfasından bağlar, neyin sana sorulacağını Onaylar sayfasından ayarlarsın; kasa açıldıktan sonra.",
+                  )
+                : tx(
+                    "Both can wait: you connect the agent on the Agent page after the treasury is open.",
+                    "İkisi de bekleyebilir: ajanı, kasa açıldıktan sonra Ajan sayfasından bağlarsın.",
+                  )}
             </div>
           )}
 
@@ -349,6 +381,65 @@ export default function Setup() {
                   <input className="field field--mono" inputMode="decimal" aria-label={tx("Leash duration in hours", "Yetki süresi (saat)")} value={hours} onChange={(e) => setHours(e.target.value)} />
                 </label>
               </div>
+            </>
+          )}
+
+          {withAsk && (
+            <>
+              <label className="asksw">
+                <input type="checkbox" checked={askEnabled} onChange={(e) => setAskEnabled(e.target.checked)} />
+                <span>
+                  {tx("Ask me about a payment above an amount", "Bir tutarın üstündeki ödemeyi bana sor")}
+                  <span className="panel__note">
+                    {tx(
+                      "Such a payment waits. Nothing leaves the treasury until you say yes; if you say no, nothing was charged.",
+                      "O ödeme bekler. Sen evet diyene kadar kasadan para çıkmaz; hayır dersen hiçbir şey harcanmamış olur.",
+                    )}
+                  </span>
+                </span>
+              </label>
+              {askEnabled && (
+                <label className="lab">
+                  <span className="eyebrow">{tx(`Ask above (${token})`, `Şunun üstünü sor (${token})`)}</span>
+                  <input className="field field--mono" inputMode="decimal" aria-label={tx(`Ask about payments above, in ${token}`, `Bu tutarın üstündeki ödemeler sorulur (${token})`)} value={askAbove} onChange={(e) => setAskAbove(e.target.value)} />
+                  <span className="panel__note">
+                    {tx(
+                      "0 asks about every payment. It still has to fit inside the limits above: a payment a limit refuses is refused, not held.",
+                      "0 yazarsan her ödeme sorulur. Yine de yukarıdaki sınırların içinde kalmalı: sınıra takılan ödeme beklemez, reddedilir.",
+                    )}
+                  </span>
+                </label>
+              )}
+              <label className="asksw">
+                <input type="checkbox" checked={askNewPayee} onChange={(e) => setAskNewPayee(e.target.checked)} />
+                <span>
+                  {tx("Ask me about a payee I haven't approved", "Onaylamadığım bir alıcıyı bana sor")}
+                  <span className="panel__note">
+                    {tx(
+                      "Off, such a payment is simply refused. On, it waits for you, and you can approve the address with the same yes.",
+                      "Kapalıyken o ödeme doğrudan reddedilir. Açıkken seni bekler; aynı evetle adresi de onaylayabilirsin.",
+                    )}
+                  </span>
+                </span>
+              </label>
+              <label className="lab">
+                <span className="eyebrow">{tx("Second approver (optional)", "İkinci onaylayıcı (isteğe bağlı)")}</span>
+                <input
+                  className="field field--mono"
+                  aria-label={tx("Second approver's address", "İkinci onaylayıcının adresi")}
+                  placeholder={tx("G… — a teammate's wallet", "G… — ekip arkadaşının cüzdanı")}
+                  spellCheck={false}
+                  autoComplete="off"
+                  value={approver}
+                  onChange={(e) => setApprover(e.target.value)}
+                />
+                <span className="panel__note">
+                  {tx(
+                    "May approve held payments to payees you approved, decline them, and pause the treasury. Can't withdraw, change a limit or approve a new payee.",
+                    "Onayladığın alıcılara giden bekleyen ödemeleri onaylar, reddeder, kasayı durdurur. Para çekemez, sınır değiştiremez, yeni alıcı onaylayamaz.",
+                  )}
+                </span>
+              </label>
             </>
           )}
 
@@ -424,6 +515,19 @@ export default function Setup() {
                   `${shortAddr(agentKey.trim())} ajanına ${hours || "0"} saat boyunca ${cap || "0"} ${token}'ye kadar yetki verir.`,
                 )}
               </li>
+            )}
+            {withAsk && askEnabled && (
+              <li>
+                {Number(askAbove) > 0
+                  ? tx(`Holds any payment above ${askAbove} ${token} until you say yes.`, `${askAbove} ${token} üstündeki her ödemeyi sen evet diyene kadar bekletir.`)
+                  : tx("Holds every payment until you say yes.", "Her ödemeyi sen evet diyene kadar bekletir.")}
+              </li>
+            )}
+            {withAsk && askNewPayee && (
+              <li>{tx("Holds a payment to an address you haven't approved, instead of refusing it.", "Onaylamadığın bir adrese giden ödemeyi reddetmek yerine bekletir.")}</li>
+            )}
+            {withAsk && approver.trim() !== "" && (
+              <li>{tx(`Names ${shortAddr(approver.trim())} as the second approver.`, `${shortAddr(approver.trim())} adresini ikinci onaylayıcı yapar.`)}</li>
             )}
             <li>{tx("Backs the treasury up on Stellar, so you can open it from any device.", "Kasayı Stellar'da yedekler; her cihazdan açabilirsin.")}</li>
           </ol>

@@ -21,6 +21,8 @@ import { CATALOG_EXAMPLES, catalogName } from "../lib/agentSetup";
 import { getTokenBalance, needsFunding, MIN_XLM } from "../lib/funding";
 import { tx, useLang } from "../lib/i18n";
 import { useNow } from "../lib/useNow";
+import { countdown } from "../lib/countdown";
+import { rosterLeft, rosterRows } from "../lib/agentRoster";
 import type { View } from "../lib/routes";
 import { amountOf, inToken, whenOf } from "../components/shell/ledgerFormat";
 import BottomSheet from "../components/shell/BottomSheet";
@@ -44,16 +46,6 @@ const fadeUp = (delay: number) => ({
   transition: { duration: 0.45, delay, ease: EASE },
 });
 
-function countdown(ms: number): string {
-  if (ms <= 0) return tx("expired", "süresi doldu");
-  const s = Math.floor(ms / 1000);
-  const d = Math.floor(s / 86400);
-  const h = Math.floor((s % 86400) / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  if (d > 0) return tx(`${d} d ${h} h`, `${d} gün ${h} sa`);
-  return h > 0 ? tx(`${h} h ${m} m`, `${h} sa ${m} dk`) : tx(`${m} m`, `${m} dk`);
-}
-
 /** How many decisions the ivory card lists; the Activity page has them all. */
 const FEED_ROWS = 6;
 
@@ -74,10 +66,10 @@ export default function Overview({ onGo }: { onGo: (v: View) => void }) {
   // event, and the refused call never reaches a ledger. What survives is the request the
   // agent filed about it on its own account — the only way an agent running on someone
   // else's machine gets its refusals in front of the owner.
-  const agentRefusals = useAgentRejections(t.lifecycle?.session?.agent ?? null, treasuryId, t.refreshKey);
+  const agentRefusals = useAgentRejections(t.agentKeys, treasuryId, t.refreshKey);
   // And a fourth: what the agent did with its task money. The treasury's `paid` stops at the
   // hand-over; the service it then paid, and what it sent back, are on the agent's account.
-  const agentSpending = useAgentSpending(t.lifecycle?.session?.agent ?? null, treasuryId, t.tokenCode, t.refreshKey);
+  const agentSpending = useAgentSpending(t.agentKeys, treasuryId, t.tokenCode, t.refreshKey);
   const rows = useMemo(
     () =>
       dedupeRefusals(
@@ -180,10 +172,15 @@ export default function Overview({ onGo }: { onGo: (v: View) => void }) {
   const remaining = s ? (s.dailyLimit > s.daySpent ? s.dailyLimit - s.daySpent : 0n) : 0n;
   const dayPct = s && s.dailyLimit > 0n ? Math.min(100, Number((s.daySpent * 10000n) / s.dailyLimit) / 100) : 0;
   const session = t.lifecycle?.session ?? null;
-  const now = useNow(!!(t.sessionActive && session));
+  const five = t.v5;
+  const now = useNow(!!(t.sessionActive && session) || (!!five && five.agents.length > 0));
+  // v5: every agent has a budget of its own. Recounted when the minute turns.
+  const minute = Math.floor(now / 60_000);
+  const roster = useMemo(() => (five ? rosterRows(five, minute * 60) : []), [five, minute]);
+  const agentsOpen = roster.filter((r) => r.state === "open").length;
   // sessionActive is computed when the treasury was last read; the clock keeps ticking past
   // valid_until, and an expired Leash must stop reading "active" the moment it expires.
-  const leashOn = t.sessionActive && session && Number(session.valid_until) * 1000 > now;
+  const leashOn = five ? agentsOpen > 0 : t.sessionActive && session && Number(session.valid_until) * 1000 > now;
 
   // Not before the state is read: with the balance still unknown the step to do now would
   // read as "fund", and once it loaded the button would change under the cursor.
@@ -201,6 +198,12 @@ export default function Overview({ onGo }: { onGo: (v: View) => void }) {
           ? tx(`${fmtXlm(s.balance)} ${t.tokenCode} in the treasury.`, `Kasada ${fmtXlm(s.balance)} ${t.tokenCode} var.`)
           : tx("It is empty. Your agent pays from this balance.", "Kasa boş. Ajan bu bakiyeden öder.");
       case "agent":
+        if (done && five) {
+          return tx(
+            agentsOpen === 1 ? "1 agent may pay, inside its own budget." : `${agentsOpen} agents may pay, each inside its own budget.`,
+            agentsOpen === 1 ? "1 ajan kendi bütçesinin içinde ödeyebilir." : `${agentsOpen} ajan, her biri kendi bütçesinin içinde ödeyebilir.`,
+          );
+        }
         return done && session
           ? tx(`It may spend for ${countdown(Number(session.valid_until) * 1000 - now)} more.`, `Yetkisi ${countdown(Number(session.valid_until) * 1000 - now)} daha açık.`)
           : tx("One command and one button on the Agent page.", "Ajan sayfasında tek komut, tek düğme.");
@@ -219,7 +222,7 @@ export default function Overview({ onGo }: { onGo: (v: View) => void }) {
   const feed = rows.slice(0, FEED_ROWS);
   // A row in the owner's words. The feed's writers describe an event from the chain's side
   // ("Agent paid 0,1 XLM to GACB…POJV · task 0"); the owner wants to know what it was.
-  const agentKey = session?.agent ?? "";
+  const agentKeys = t.agentKeys;
   const feedTitle = (e: { kind: string; label: string; payee?: string }): string => {
     switch (e.kind) {
       case "spent":
@@ -230,7 +233,8 @@ export default function Overview({ onGo }: { onGo: (v: View) => void }) {
         return tx("Unspent money came back", "Artan para kasaya döndü");
       case "paid": {
         const to = /\bto (\S+)/.exec(e.label)?.[1] ?? "";
-        const isAgent = !!agentKey && to.startsWith(agentKey.slice(0, 4)) && to.endsWith(agentKey.slice(-4));
+        // The label carries the address shortened; an agent is recognised by both ends of it.
+        const isAgent = !!to && agentKeys.some((k) => to.startsWith(k.slice(0, 4)) && to.endsWith(k.slice(-4)));
         if (isAgent) return tx("Task money to your agent", "Ajana görev parası");
         return to ? tx(`Paid to ${to}`, `${to} adresine ödendi`) : tx("Payment", "Ödeme");
       }
@@ -377,7 +381,7 @@ export default function Overview({ onGo }: { onGo: (v: View) => void }) {
         {/* THE AGENT — what it spent of today's limit, whether it may spend, what it can buy */}
         <motion.section className="panel" {...fadeUp(0.08)}>
           <div className="panel__head">
-            <div className="eyebrow">{tx("Your agent · last 24 hours", "Ajan · son 24 saat")}</div>
+            <div className="eyebrow">{five ? tx("Your agents · last 24 hours", "Ajanlar · son 24 saat") : tx("Your agent · last 24 hours", "Ajan · son 24 saat")}</div>
             {!leashOn && (
               <button className="linkbtn" onClick={() => onGo("agent")} type="button">{tx("connect one", "ajan bağla")}</button>
             )}
@@ -394,17 +398,24 @@ export default function Overview({ onGo }: { onGo: (v: View) => void }) {
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0, flex: 1 }}>
                 <div style={{ fontFamily: "var(--display)", fontSize: 20, lineHeight: 1.2 }}>
-                  {leashOn && session
-                    ? tx(`May spend for ${countdown(Number(session.valid_until) * 1000 - now)}`, `Yetkisi ${countdown(Number(session.valid_until) * 1000 - now)} daha açık`)
-                    : tx("No agent may spend", "Hiçbir ajan harcayamaz")}
+                  {leashOn && five
+                    ? tx(agentsOpen === 1 ? "1 agent may pay" : `${agentsOpen} agents may pay`, `${agentsOpen} ajan ödeyebilir`)
+                    : leashOn && session
+                      ? tx(`May spend for ${countdown(Number(session.valid_until) * 1000 - now)}`, `Yetkisi ${countdown(Number(session.valid_until) * 1000 - now)} daha açık`)
+                      : tx("No agent may spend", "Hiçbir ajan harcayamaz")}
                 </div>
                 <div className="panel__note">
-                  {leashOn && session
+                  {leashOn && five
                     ? tx(
-                        `${fmtXlm(remaining)} ${t.tokenCode} left today · ${fmtXlm(session.spent)} of ${fmtXlm(session.limit)} used in all`,
-                        `Bugün kalan ${fmtXlm(remaining)} ${t.tokenCode} · toplamda ${fmtXlm(session.limit)} içinden ${fmtXlm(session.spent)} kullanıldı`,
+                        `${fmtXlm(remaining)} ${t.tokenCode} left today · ${fmtXlm(rosterLeft(roster))} left in their budgets`,
+                        `Bugün kalan ${fmtXlm(remaining)} ${t.tokenCode} · bütçelerinde kalan ${fmtXlm(rosterLeft(roster))}`,
                       )
-                    : tx("Connect one and it pays on its own, inside your rules, with no prompts.", "Bir ajan bağla; kuralların içinde, sana sormadan kendisi öder.")}
+                    : leashOn && session
+                      ? tx(
+                          `${fmtXlm(remaining)} ${t.tokenCode} left today · ${fmtXlm(session.spent)} of ${fmtXlm(session.limit)} used in all`,
+                          `Bugün kalan ${fmtXlm(remaining)} ${t.tokenCode} · toplamda ${fmtXlm(session.limit)} içinden ${fmtXlm(session.spent)} kullanıldı`,
+                        )
+                      : tx("Connect one and it pays on its own, inside your rules, with no prompts.", "Bir ajan bağla; kuralların içinde, sana sormadan kendisi öder.")}
                 </div>
               </div>
             </div>
@@ -422,7 +433,9 @@ export default function Overview({ onGo }: { onGo: (v: View) => void }) {
           {leashOn && (
             <div className="card__foot">
               <button className="danger-link" onClick={() => onGo("agent")} type="button">
-                {tx("Revoke the agent on the Agent page", "Ajanın yetkisini Ajan sayfasından iptal et")}
+                {five
+                  ? tx("Take a budget away on the Agent page", "Bütçeyi Ajan sayfasından geri al")
+                  : tx("Revoke the agent on the Agent page", "Ajanın yetkisini Ajan sayfasından iptal et")}
               </button>
             </div>
           )}

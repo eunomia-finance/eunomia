@@ -399,6 +399,41 @@ fn two_treasuries_need_two_salts() {
 
 // ---- L4: the address belongs to the owner ---------------------------------------------
 
+/// The address is arithmetic anyone can do before the treasury exists: the network, the
+/// factory, and `sha256(owner ‖ salt)`. The app does it in the browser, because an agent
+/// connected during setup is given the treasury's id before the owner signs
+/// (`web/src/lib/createTreasury.ts`, `predictTreasuryIdV5`, whose test pins this same vector).
+/// If the two ever disagree, that agent holds a key for a treasury that does not exist.
+#[test]
+fn the_address_is_the_arithmetic_the_app_does() {
+    use soroban_sdk::Bytes;
+    let env = Env::default();
+    env.mock_all_auths();
+    let passphrase = Bytes::from_slice(&env, b"Public Global Stellar Network ; September 2015");
+    env.ledger().set_network_id(env.crypto().sha256(&passphrase).to_array());
+
+    let owner = Address::from_str(&env, "GB4GJNEZ6KLZNU3TE2CHQFNPOEQL5SHPQ246OMRZRLKVVQNLZCDX2QXZ");
+    let wallet = Address::from_str(&env, "CAZTJX3ZOVELKZQKUN75G6TIKEOY7YCOQMXTPJZBMAIKWNG2XO47QTKD");
+    let token = minted_token(&env, &Address::generate(&env));
+    let registry = env.register(REGISTRY_WASM, ());
+    let caps = vec![&env, TokenCap { token, cap: DEPOSIT_CAP }];
+    let at = Address::from_str(&env, "CBQHNAXSI55GX2GN6D67GK7BHVPSLJUGZQEU7WJ5LKR5PNUCGLIMAO4K");
+    env.register_at(&at, TreasuryFactory, (treasury_wasm(&env), registry, caps));
+    let factory = TreasuryFactoryClient::new(&env, &at);
+
+    let salt = BytesN::from_array(&env, &[7u8; 32]);
+    assert_eq!(
+        factory.treasury_address(&owner, &salt),
+        Address::from_str(&env, "CAULYEYWPQTFAHMP3RRCQT7U4YDIH3WP4XH2LHMNXIKIEMSWKF54RPZ7"),
+        "an account owner"
+    );
+    assert_eq!(
+        factory.treasury_address(&wallet, &salt),
+        Address::from_str(&env, "CB4GR7YFC3JWROFFLU7TQGRHYI5N4IJ422FCE6GJKRXFWMY24QZBXRZU"),
+        "a smart-wallet owner"
+    );
+}
+
 /// Somebody who sees a salt and uses it first gets a treasury somewhere else: the owner's
 /// own `create` with that salt still succeeds, at the address it was always going to have.
 #[test]

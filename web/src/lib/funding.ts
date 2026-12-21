@@ -30,6 +30,13 @@ export async function getXlmBalance(
  *  A classic account with no trustline for the token holds none of it, but the SAC does not
  *  say 0: it fails with its TrustlineMissingError (#13). That one failure reads as 0. */
 export async function getTokenBalance(sac: string, address: string): Promise<number | null> {
+  const raw = await getTokenBalanceRaw(sac, address);
+  return raw === null ? null : Number(raw) / 10_000_000;
+}
+
+/** The same read in the token's own units, for arithmetic that must not round (a deposit
+ *  measured against a cap). */
+export async function getTokenBalanceRaw(sac: string, address: string): Promise<bigint | null> {
   const { Account, BASE_FEE, Contract, TransactionBuilder, rpc, scValToNative, Address } =
     await import("@stellar/stellar-sdk");
 
@@ -43,9 +50,9 @@ export async function getTokenBalance(sac: string, address: string): Promise<num
       .build();
 
     const sim = await new rpc.Server(RPC_URL).simulateTransaction(tx);
-    if (rpc.Api.isSimulationError(sim) && /Error\(Contract,\s*#13\)/.test(sim.error)) return 0;
+    if (rpc.Api.isSimulationError(sim) && /Error\(Contract,\s*#13\)/.test(sim.error)) return 0n;
     if (!rpc.Api.isSimulationSuccess(sim) || !sim.result?.retval) return null;
-    return Number(scValToNative(sim.result.retval) as bigint) / 10_000_000;
+    return scValToNative(sim.result.retval) as bigint;
   } catch {
     return null;
   }

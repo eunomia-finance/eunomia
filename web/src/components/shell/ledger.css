@@ -116,6 +116,10 @@
 .shell .field--mono{ font-family:var(--code); font-size:13.5px; }
 .shell .lab{ display:flex; flex-direction:column; gap:8px; }
 .shell .two{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+/* a question answered with a tick, and under it the sentence that says what a yes means */
+.shell .asksw{ display:flex; gap:10px; align-items:flex-start; font-size:14px; line-height:1.4; cursor:pointer; }
+.shell .asksw input{ margin-top:3px; flex:none; width:16px; height:16px; accent-color:var(--fill); }
+.shell .asksw .panel__note{ display:block; margin-top:2px; }
 .shell .err{ font-size:12.5px; color:var(--red); }
 .shell .linkbtn{ background:none; border:none; padding:0; cursor:pointer; font:inherit; color:var(--ink-2); text-decoration:underline; text-underline-offset:3px; font-size:12.5px; }
 .shell .linkbtn:hover{ color:var(--ink); }

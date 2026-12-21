@@ -32,6 +32,14 @@ describe("groupOfKind", () => {
     expect(groupOfKind("attested")).toBe("zk");
     expect(groupOfKind("escrowed")).toBe("zk");
   });
+  it("gives a held payment and its answer a group of their own, and files v5's other events with their v4 kin", () => {
+    expect(groupOfKind("held")).toBe("asked");
+    expect(groupOfKind("approved")).toBe("asked");
+    expect(groupOfKind("declined")).toBe("asked");
+    expect(groupOfKind("budget")).toBe("leash");
+    expect(groupOfKind("approval")).toBe("lifecycle");
+    expect(groupOfKind("approver")).toBe("lifecycle");
+  });
   it("returns null for unknown kinds", () => {
     expect(groupOfKind("mystery")).toBeNull();
   });

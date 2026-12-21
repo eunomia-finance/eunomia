@@ -1,0 +1,43 @@
+/* The roster of a v5 treasury's agents (AgentRoster.tsx). Everything reads the shell's theme
+   variables, so it holds in the dark app, the light app and inside the contrasting panel it
+   is drawn in. */
+
+.shell .roster{ border-radius:18px; padding:6px 24px 18px; display:flex; flex-direction:column; }
+.shell .roster__head{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 0 12px; flex-wrap:wrap; }
+
+/* One agent: who and until when on the left, what is left on the right — the number is the
+   row's weight — then the bar across, then what it may do and what the owner may do to it. */
+.shell .roster__row{
+  display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:24px; row-gap:10px; align-items:end;
+  padding:18px 0 16px; border-top:1px solid var(--line);
+}
+.shell .roster__who{ display:flex; flex-direction:column; gap:6px; min-width:0; }
+.shell .roster__key{ font-size:15px; color:var(--ink); text-decoration:none; width:fit-content; }
+.shell .roster__key:hover{ text-decoration:underline; text-underline-offset:3px; }
+.shell .roster__state{ font-size:13px; color:var(--ink-2); }
+.shell .roster__left{ display:flex; align-items:baseline; gap:8px; }
+.shell .roster__left .num{ font-size:40px; font-weight:500; line-height:1; letter-spacing:-.03em; }
+.shell .roster__left small{ font-size:13px; color:var(--ink-2); white-space:nowrap; }
+.shell .roster__bar{ grid-column:1 / -1; }
+.shell .roster__meta{ display:flex; flex-direction:column; gap:6px; min-width:0; font-size:13px; line-height:1.5; color:var(--ink-2); align-self:center; }
+.shell .roster__wait{ width:fit-content; color:var(--ink); font-weight:500; text-decoration:underline; text-underline-offset:3px; }
+.shell .roster__acts{ display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+
+/* A budget that no longer lets its agent pay steps back: the number is the only loud thing in
+   a row, and a zero should not be. */
+.shell .roster__row.is-ended .roster__left .num,
+.shell .roster__row.is-spent .roster__left .num{ color:var(--ink-2); }
+.shell .roster__row.is-ended .roster__key{ color:var(--ink-2); }
+.shell .roster__row.is-ended .roster__state{ color:var(--red); }
+
+.shell .roster__foot{ border-top:1px solid var(--line); padding-top:16px; font-size:13px; color:var(--ink-2); }
+.shell .roster__foot:empty{ display:none; }
+
+@media(max-width:1023px){
+  .shell .roster{ padding:4px 16px 16px; }
+  .shell .roster__row{ grid-template-columns:minmax(0,1fr); align-items:start; }
+  .shell .roster__left .num{ font-size:34px; }
+  .shell .roster__acts{ justify-content:flex-start; }
+  /* a finger, not a cursor */
+  .shell .roster__acts .btn{ min-height:44px; }
+}

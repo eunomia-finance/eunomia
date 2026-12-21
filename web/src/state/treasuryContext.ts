@@ -53,6 +53,14 @@ export interface DeployExtras {
   /** The salt the form drew when it opened; it fixes the treasury's address, which an agent
    *  connected during setup was already given. A fresh one is drawn when left out. */
   salt?: Buffer;
+  /** v5 only, and ignored on a build that still creates v4 treasuries: when a payment waits
+   *  for the owner's yes. `askAbove` is form text; "" or "0" with `askEnabled` asks about
+   *  every payment. */
+  askEnabled?: boolean;
+  askAbove?: string;
+  askNewPayee?: boolean;
+  /** v5 only: the second approver's address, "" for none. */
+  approver?: string;
 }
 
 export interface TreasuryContextValue {
@@ -64,6 +72,9 @@ export interface TreasuryContextValue {
   lifecycle: Lifecycle | null;
   legacy: boolean;
   sessionActive: boolean;
+  /** Every agent key this treasury knows: the one on the Leash for v4, each agent with a
+   *  budget (live or run out) for v5. What the pages read an agent's own account by. */
+  agentKeys: readonly string[];
   walletXlm: number | null | undefined;
   loading: boolean;
   busy: Busy;

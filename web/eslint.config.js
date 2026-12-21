@@ -11,7 +11,7 @@ export default defineConfig([
   // .wrangler holds `wrangler dev`'s bundles when a dev session does not exit cleanly.
   // purchaseRequestCodec.ts is a byte copy of packages/mcp's (CI compares the two): what it
   // says is decided there, so it is not linted a second time here by different rules.
-  globalIgnores(['dist', '.wrangler', 'src/lib/treasuryClient.ts', 'src/lib/treasuryV5Client.ts', 'src/lib/registryClient.ts', 'src/lib/factoryClient.ts', 'src/lib/purchaseRequestCodec.ts']),
+  globalIgnores(['dist', '.wrangler', 'src/lib/treasuryClient.ts', 'src/lib/treasuryV5Client.ts', 'src/lib/registryClient.ts', 'src/lib/factoryClient.ts', 'src/lib/factoryV5Client.ts', 'src/lib/purchaseRequestCodec.ts']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

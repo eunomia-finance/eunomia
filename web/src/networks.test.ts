@@ -58,4 +58,23 @@ describe("resolveNetwork", () => {
     const net = resolveNetwork(STAND_IN_ENV);
     expect(new URL(net.rpcUrl).hostname.endsWith(".invalid")).toBe(true);
   });
+
+  describe("the v5 factory", () => {
+    const V5 = "CBEPVXK6BN2FZ3IYHV5KQUGROFHNBWBYHKHRZ5U3O7UWGIOPFOFE4ZE7";
+
+    it("is what the table names unless the environment names another", () => {
+      expect(resolveNetwork(MAINNET).factoryV5Id).toBe(PUBNET.factoryV5Id);
+      // Not deployed is "", and a deployed one is a contract id: never anything in between.
+      expect(PUBNET.factoryV5Id === "" || /^C[A-Z2-7]{55}$/.test(PUBNET.factoryV5Id)).toBe(true);
+    });
+
+    it("is taken from the environment", () => {
+      expect(resolveNetwork({ ...MAINNET, EUNOMIA_FACTORY_V5_ID: V5 }).factoryV5Id).toBe(V5);
+    });
+
+    it("is refused when it is not a contract id, or is the v4 factory again", () => {
+      expect(() => resolveNetwork({ ...MAINNET, EUNOMIA_FACTORY_V5_ID: "G" + V5.slice(1) })).toThrow(/FACTORY_V5/);
+      expect(() => resolveNetwork({ ...MAINNET, EUNOMIA_FACTORY_V5_ID: FACTORY })).toThrow(/FACTORY_V5/);
+    });
+  });
 });

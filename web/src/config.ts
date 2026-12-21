@@ -1,6 +1,7 @@
 // Eunomia — app configuration. Holds no secrets: everything here is public, and every
 // network value comes from the table the build was made with (see networks.ts).
 import type { NetworkConfig } from "./networks";
+import { TREASURY_V5_WASM_HASHES } from "./lib/treasuryWasm";
 
 // Injected by vite.config.ts (build-env.d.ts).
 const NET: NetworkConfig = __EUNOMIA_NET__;
@@ -22,6 +23,19 @@ export const USDC_ISSUER = NET.usdcIssuer;
  *  accepts; a treasury carries its own copy, which is what the app reads. */
 export const FACTORY_ID = NET.factoryId;
 
+/** The v5 factory, "" while it is not deployed. A v5 treasury gives each agent a budget of its
+ *  own, can hold a payment for the owner's yes, and can name a second approver. */
+export const FACTORY_V5_ID = NET.factoryV5Id;
+
+/** Whether a new treasury is a v5 one. Two things have to be true, and the deployment makes
+ *  them true in one change: the factory is named, and the code it instantiates is on the list
+ *  the app and the relay accept (lib/treasuryWasm.ts). With either missing the app keeps
+ *  creating v4 treasuries, as it does today. A test passes its own values. */
+export function opensV5(factoryV5Id: string = FACTORY_V5_ID, v5Hashes: string[] = TREASURY_V5_WASM_HASHES): boolean {
+  return factoryV5Id !== "" && v5Hashes.length > 0;
+}
+export const OPENS_V5 = opensV5();
+
 // Eunomia Treasury Registry — permissionless wallet → treasury discovery index,
 // used for cross-device recovery of per-user treasuries.
 export const REGISTRY_ID = NET.registryId;
@@ -31,6 +45,7 @@ export const SIMULATION_SOURCE = NET.simulationSource;
 
 /** The contracts the landing footer lists for anyone who wants to check the chain. */
 export const LISTED_CONTRACTS: { label: string; id: string }[] = [
+  ...(OPENS_V5 ? [{ label: "Treasury factory (v5)", id: NET.factoryV5Id }] : []),
   { label: "Treasury factory", id: NET.factoryId },
   { label: "Treasury registry", id: NET.registryId },
 ];

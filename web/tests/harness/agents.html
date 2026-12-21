@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- A test page for the Agent, Overview and Setup pages on a v5 treasury: the real pages with made-up data, since no v5
+     treasury exists on mainnet to open it against. Served by `vite` (dev) at
+     /tests/harness/agents.html; the production build starts from index.html alone, so
+     nothing here ships. Query: ?page=agent|overview|setup&state=two|mixed|none&theme=dark&lang=en -->
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Agents — test page</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Questrial&family=Geist:wght@300;400;500;600;700&family=Kalnia:wght@500&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <script>
+      // Before any module reads them: the language, the theme and a connected address.
+      (function () {
+        var q = new URLSearchParams(location.search);
+        var theme = q.get("theme") === "dark" ? "dark" : "light";
+        localStorage.setItem("eunomia-theme", theme);
+        localStorage.setItem("eunomia_lang", q.get("lang") === "en" ? "en" : "tr");
+        document.documentElement.setAttribute("data-theme", theme);
+        sessionStorage.setItem("prism_wallet_address", "GBGHSPQEIZGJOJJDJYG5VVIPU7THJQU2Z4B6V5VF5IHUQ2SOLIRITDQS");
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./agents.tsx"></script>
+  </body>
+</html>

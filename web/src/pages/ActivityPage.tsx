@@ -11,6 +11,7 @@ import { useTreasury } from "../state/useTreasury";
 const groupLabel = (): Record<KindGroup, string> => ({
   payments: tx("Allowed", "Ödendi"),
   blocked: tx("Blocked", "Reddedildi"),
+  asked: tx("Asked", "Soruldu"),
   fund: tx("Funded", "Para yatırıldı"),
   deploy: tx("Created", "Oluşturuldu"),
   whitelist: tx("Payees", "Alıcılar"),

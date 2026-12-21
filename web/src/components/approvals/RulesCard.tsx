@@ -5,6 +5,7 @@ import { useState } from "react";
 import { shortAddr } from "../../config";
 import { fmtRound, type ApprovalsModel } from "../../lib/approvals";
 import { tx } from "../../lib/i18n";
+import { approveHash } from "../../lib/routes";
 
 /** A threshold as the form shows it: plain digits with a dot, whatever the page's language. */
 const plain = (stroops: bigint): string => {
@@ -22,8 +23,15 @@ export default function RulesCard({ model }: { model: ApprovalsModel }) {
   const [askNewPayee, setAskNewPayee] = useState(false);
   const [approver, setApprover] = useState("");
   const [err, setErr] = useState("");
+  const [copied, setCopied] = useState(false);
   const unit = model.tokenCode;
   const busy = model.busy !== null;
+  const copyDoor = () => {
+    if (!model.treasuryId) return;
+    void navigator.clipboard?.writeText(`${window.location.origin}/#${approveHash(model.treasuryId)}`);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
+  };
 
   if (!rules) {
     return (
@@ -85,6 +93,22 @@ export default function RulesCard({ model }: { model: ApprovalsModel }) {
         <span>{tx("Second approver", "İkinci onaylayıcı")}</span>
         <span className="num">{rules.approver ? shortAddr(rules.approver) : tx("none", "yok")}</span>
       </div>
+
+      {/* The second approver owns no treasury here, so nothing in their app leads to this one:
+          the owner hands them the door. The link carries the treasury's id and nothing else. */}
+      {model.viewer === "owner" && rules.approver && (
+        <>
+          <button className="apv__btn apv__btn--ghost apv__btn--wide" onClick={copyDoor} type="button" aria-live="polite">
+            {copied ? tx("Link copied", "Link kopyalandı") : tx("Copy the approver's link", "Onaylayıcının linkini kopyala")}
+          </button>
+          <p className="apv__hint">
+            {tx(
+              `Send it to ${shortAddr(rules.approver)}. They open it, connect that wallet, and see what waits.`,
+              `${shortAddr(rules.approver)} adresinin sahibine gönder. Açar, o cüzdanı bağlar, bekleyenleri görür.`,
+            )}
+          </p>
+        </>
+      )}
 
       {canEdit && !editing && (
         <button className="apv__btn apv__btn--ghost apv__btn--wide" onClick={open} type="button">
