@@ -139,29 +139,40 @@ async function main(): Promise<void> {
   const predicted = (await factory.treasury_address({ owner: owner.publicKey(), salt })).result as string;
   const until = BigInt(Math.floor(Date.now() / 1000) + 3600);
   const budget = (kp: Keypair) => ({ agent: kp.publicKey(), valid_until: until, limit: XLM(20), payees: [] });
-  const created = await (
-    await factory.create({
-      s: {
-        owner: owner.publicKey(),
-        token,
-        daily_limit: XLM(100),
-        per_task_limit: XLM(10),
-        monthly_limit: 0n,
-        payees: [shop.publicKey()],
-        payee_caps: [],
-        budgets: [budget(first), budget(second)],
-        ask_enabled: true,
-        ask_above: XLM(2),
-        ask_new_payee: true,
-        approver: [approver.publicKey()],
-        fund: XLM(30),
-        register: true,
-        salt,
-      },
-    })
-  ).signAndSend();
+  const team = {
+    owner: owner.publicKey(),
+    token,
+    daily_limit: XLM(100),
+    per_task_limit: XLM(10),
+    monthly_limit: 0n,
+    payees: [shop.publicKey()],
+    payee_caps: [],
+    budgets: [budget(first), budget(second)],
+    ask_enabled: true,
+    ask_above: XLM(2),
+    ask_new_payee: true,
+    approver: [approver.publicKey()],
+    fund: XLM(30),
+    register: true,
+    salt,
+  };
+  // What the network charges for a creation, read from its simulation. The app's relay pays
+  // this for a passkey owner and refuses a transaction dearer than its ceiling
+  // (web/src/lib/relayHandler.ts, maxTxFee), so the number is printed: first for the fullest
+  // creation there is, on treasury code that was uploaded a moment ago, then for the plainest
+  // one, once the code's lifetime has been paid for by the first.
+  const feeOf = (tx: unknown): string => {
+    const fee = (tx as { simulation?: { minResourceFee?: string } }).simulation?.minResourceFee;
+    return fee ? `${(Number(fee) / 1e7).toFixed(4)} XLM` : "unknown";
+  };
+  const creating = await factory.create({ s: team });
+  console.log(`resource fee · a team treasury, first from this code: ${feeOf(creating)}`);
+  const created = await creating.signAndSend();
   const treasury = created.result as string;
   step("one owner signature creates the treasury where the factory said it would be", treasury === predicted, treasury);
+  const plain = { ...team, payees: [], budgets: [], ask_enabled: false, ask_above: 0n, ask_new_payee: false, approver: [], fund: 0n };
+  console.log(`resource fee · a second team treasury: ${feeOf(await factory.create({ s: { ...team, fund: 0n, salt: randomBytes(32) } }))}`);
+  console.log(`resource fee · a plain treasury, nothing optional: ${feeOf(await factory.create({ s: { ...plain, salt: randomBytes(32) } }))}`);
 
   const own = treasuryAs(owner, treasury);
   const [version, agents, approval, who, bal] = await Promise.all([own.version(), own.agents(), own.approval(), own.approver(), own.balance()]);

@@ -18,6 +18,7 @@ import { TREASURY_WASM_HASH } from "./treasuryWasm";
 const MAINNET = "Public Global Stellar Network ; September 2015";
 const MAINNET_NATIVE = "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA";
 const FACTORY = "CAP7SNLZZT6VGC7ULSBTGPIGTC5EBAFSDMA37YFYTIROJUTIYXTMANFK";
+const FACTORY_V5 = "CBEPVXK6BN2FZ3IYHV5KQUGROFHNBWBYHKHRZ5U3O7UWGIOPFOFE4ZE7";
 const WALLET = "CAYWNXHANRY5GSJAZOR4YTKBKNOKTCITE52ZRKDKCAWLDTYWFFVFSPAZ";
 const TREASURY = "CDVCLLGGMV6MJSJZYCPJI36BG6SGKSWVD44PORHVVFRBTSACEABBYNJ2";
 const WALLET_WASM = "fdefad64b96837147e1c333e51f537b696eab925e9f147e63d597c04e3c903f0";
@@ -167,6 +168,24 @@ describe("relayNetwork", () => {
     expect(n.dailyBudget).toBe(500_000_000n);
     expect(n.minBalance).toBe(50_000_000n);
     expect(n.maxTxFee).toBe(10_000_000n);
+  });
+
+  it("admits the v5 factory beside the first once it is named", () => {
+    expect(relayNetwork(ENV).factories).toEqual([FACTORY]);
+    const n = relayNetwork({ ...ENV, RELAY_FACTORY_V5_ID: FACTORY_V5 });
+    expect(n.factories).toEqual([FACTORY, FACTORY_V5]);
+    expect(n.contracts).toEqual([FACTORY, FACTORY_V5]);
+    // Named twice, admitted once.
+    expect(relayNetwork({ ...ENV, RELAY_FACTORY_V5_ID: FACTORY_V5, RELAY_ALLOWED_CONTRACTS: FACTORY_V5 }).contracts).toEqual([FACTORY_V5, FACTORY]);
+  });
+
+  it("gives a treasury creation a ceiling of its own, never below the one every call has", () => {
+    expect(relayNetwork(ENV).maxCreateFee).toBe(10_000_000n);
+    expect(relayNetwork({ ...ENV, RELAY_MAX_CREATE_FEE_XLM: "3" }).maxCreateFee).toBe(30_000_000n);
+    expect(relayNetwork({ ...ENV, RELAY_MAX_CREATE_FEE_XLM: "3" }).maxTxFee).toBe(10_000_000n);
+    // A creation is a call too: a lower number here would refuse what the general ceiling lets through.
+    expect(relayNetwork({ ...ENV, RELAY_MAX_CREATE_FEE_XLM: "0.5" }).maxCreateFee).toBe(10_000_000n);
+    expect(relayNetwork({ ...ENV, RELAY_MAX_FEE_XLM: "2", RELAY_MAX_CREATE_FEE_XLM: "0.5" }).maxCreateFee).toBe(20_000_000n);
   });
 });
 
@@ -335,6 +354,69 @@ describe("handleRelay gates before it spends", () => {
     const res = await handleRelay(post({ func: treasuryCall("get_config"), auth: [] }), env, g);
     expect(res.status).toBe(403);
     expect(g.budget.reserve).not.toHaveBeenCalled();
+  });
+
+  describe("a treasury creation's own ceiling", () => {
+    // A transaction the simulation prices at `xlm` of resource fee.
+    const priced = (xlm: string) =>
+      rpcMock({
+        simulateTransaction: vi.fn().mockResolvedValue({
+          transactionData: {
+            build: () =>
+              new xdr.SorobanTransactionData({
+                ext: new xdr.SorobanTransactionDataExt(0),
+                resources: new xdr.SorobanResources({
+                  footprint: new xdr.LedgerFootprint({ readOnly: [], readWrite: [] }),
+                  instructions: 1000,
+                  diskReadBytes: 0,
+                  writeBytes: 0,
+                }),
+                resourceFee: xdr.Int64.fromString(String(Math.round(Number(xlm) * 1e7))),
+              }),
+          },
+        }),
+      });
+    const v5Create = () =>
+      new Contract(FACTORY_V5).call("create", new Address(WALLET).toScVal()).body().invokeHostFunctionOp().hostFunction().toXDR("base64");
+    const roomy = { ...env, RELAY_FACTORY_V5_ID: FACTORY_V5, RELAY_MAX_CREATE_FEE_XLM: "3" };
+
+    it("lets a creation through at a price every other call is refused at", async () => {
+      // 1.9 XLM: what the first team treasury from freshly uploaded code cost on the test network.
+      const create = { ...guards(), server: priced("1.9") };
+      await handleRelay(post({ func: v5Create(), auth: [walletEntry()] }), roomy, create);
+      expect(create.budget.reserve).toHaveBeenCalled();
+
+      const first = { ...guards(), server: priced("1.9") };
+      await handleRelay(post({ func: factoryCall(), auth: [walletEntry()] }), roomy, first);
+      expect(first.budget.reserve).toHaveBeenCalled();
+
+      const other = { ...guards(), server: priced("1.9") };
+      const res = await handleRelay(post({ func: treasuryCall("set_limits"), auth: [walletEntry()] }), roomy, other);
+      expect(res.status).toBe(403);
+      expect(other.budget.reserve).not.toHaveBeenCalled();
+    });
+
+    it("still refuses a creation dearer than its own ceiling", async () => {
+      const g = { ...guards(), server: priced("3.5") };
+      const res = await handleRelay(post({ func: v5Create(), auth: [walletEntry()] }), roomy, g);
+      expect(res.status).toBe(403);
+      expect(g.budget.reserve).not.toHaveBeenCalled();
+    });
+
+    it("is not lent to a `create` on a contract that is not one of the factories", async () => {
+      // A treasury has no `create`; the name alone must not buy the higher ceiling.
+      const g = { ...guards(), server: priced("1.9") };
+      const res = await handleRelay(post({ func: treasuryCall("create"), auth: [walletEntry()] }), roomy, g);
+      expect(res.status).toBe(403);
+      expect(g.budget.reserve).not.toHaveBeenCalled();
+    });
+
+    it("changes nothing until the operator sets it", async () => {
+      const g = { ...guards(), server: priced("1.9") };
+      const res = await handleRelay(post({ func: factoryCall(), auth: [walletEntry()] }), env, g);
+      expect(res.status).toBe(403);
+      expect(g.budget.reserve).not.toHaveBeenCalled();
+    });
   });
 
   it("gives the charge back when the network refuses the transaction (F1)", async () => {

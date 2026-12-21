@@ -40,6 +40,13 @@ export interface RelayEnv {
   RELAY_ALLOWED_WASM?: string;
   /** the treasury factory to admit */
   RELAY_FACTORY_ID?: string;
+  /** the v5 treasury factory, admitted beside it once deployed; optional */
+  RELAY_FACTORY_V5_ID?: string;
+  /** the most one treasury creation through a factory may cost, in XLM (default: the same as
+   *  RELAY_MAX_FEE_XLM). A creation pays for storage that lasts months — and, when the
+   *  treasury code's own lifetime has run low, for extending that — so it is dearer than any
+   *  other call; this lets it through without raising the ceiling for everything else. */
+  RELAY_MAX_CREATE_FEE_XLM?: string;
   /** the most the relay spends on fees in one UTC day, in XLM; required */
   RELAY_DAILY_BUDGET_XLM?: string;
   /** the most one transaction may cost, in XLM (default 1) */
@@ -82,10 +89,14 @@ export interface RelayNetwork {
   rpcUrls: string[];
   /** contracts admitted by address */
   contracts: string[];
+  /** the treasury factories among them: a `create` on one of these is a treasury creation */
+  factories: string[];
   /** stroops */
   dailyBudget: bigint;
   /** stroops */
   maxTxFee: bigint;
+  /** stroops; the ceiling for a creation through a factory, never below `maxTxFee` */
+  maxCreateFee: bigint;
   /** stroops; 0 means no floor */
   minBalance: bigint;
   /** stroops; what exit calls may spend in a day after the daily budget is gone */
@@ -180,18 +191,26 @@ export function relayNetwork(env: RelayEnv): RelayNetwork {
   const dailyBudget = xlmEnv("RELAY_DAILY_BUDGET_XLM", env.RELAY_DAILY_BUDGET_XLM, null);
   if (dailyBudget === null) throw new Error("RELAY_DAILY_BUDGET_XLM is required");
   const listed = csv(env.RELAY_ALLOWED_CONTRACTS);
-  const factory = clean(env.RELAY_FACTORY_ID);
+  const factories = [clean(env.RELAY_FACTORY_ID), clean(env.RELAY_FACTORY_V5_ID)].filter((id): id is string => !!id);
   const second = clean(env.RELAY_RPC_URL_2);
+  // A v4 factory create measured about 0.32 XLM of resource fee (0.42 padded); 1 XLM leaves
+  // room for that and refuses anything an order of magnitude dearer.
+  const maxTxFee = xlmEnv("RELAY_MAX_FEE_XLM", env.RELAY_MAX_FEE_XLM, XLM) as bigint;
+  // A v5 creation writes more and keeps it longer: on the test network 0.20 XLM for a plain
+  // treasury, 0.75 for a team one, and 1.94 for the first from freshly uploaded code, which
+  // also pays to extend the code's lifetime (packages/mcp/scripts/v5-team-rehearsal.ts prints
+  // them). Its ceiling is its own, so the one above stays where it is for every other call.
+  const maxCreateFee = xlmEnv("RELAY_MAX_CREATE_FEE_XLM", env.RELAY_MAX_CREATE_FEE_XLM, maxTxFee) as bigint;
   return {
     name,
     passphrase: "Public Global Stellar Network ; September 2015",
     rpcUrl,
     rpcUrls: second && second !== rpcUrl ? [rpcUrl, second] : [rpcUrl],
-    contracts: factory ? [...listed, factory] : listed,
+    contracts: [...listed, ...factories.filter((id) => !listed.includes(id))],
+    factories,
     dailyBudget,
-    // A factory create measured about 0.32 XLM of resource fee (0.42 padded); 1 XLM leaves
-    // room for that and refuses anything an order of magnitude dearer.
-    maxTxFee: xlmEnv("RELAY_MAX_FEE_XLM", env.RELAY_MAX_FEE_XLM, XLM) as bigint,
+    maxTxFee,
+    maxCreateFee: maxCreateFee > maxTxFee ? maxCreateFee : maxTxFee,
     minBalance: xlmEnv("RELAY_MIN_BALANCE_XLM", env.RELAY_MIN_BALANCE_XLM, 5n * XLM) as bigint,
     safetyBudget: xlmEnv("RELAY_SAFETY_BUDGET_XLM", env.RELAY_SAFETY_BUDGET_XLM, 5n * XLM) as bigint,
   };
@@ -383,8 +402,11 @@ export async function handleRelay(req: Request, env: RelayEnv, guards: RelayGuar
   const wallets = signingAddresses(entries);
   const isExit = call.kind === "invoke" && EXIT_CALLS.has(call.fn) && !net.contracts.includes(call.contractId);
   const feeAccount = keypair.publicKey();
+  // A treasury creation is the one call with a ceiling of its own, and only on a factory this
+  // deployment names: `create` on anything else is priced like every other call.
+  const isCreate = call.kind === "invoke" && call.fn === "create" && net.factories.includes(call.contractId);
   const gate = feeGate(
-    net,
+    isCreate ? { ...net, maxTxFee: net.maxCreateFee } : net,
     budget,
     async () => BigInt((await server.getAccountEntry(feeAccount)).balance().toString()),
     isExit ? { wallets, treasury: call.contractId } : undefined,
