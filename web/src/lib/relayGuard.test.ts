@@ -44,12 +44,10 @@ describe("allowedWasmHashes", () => {
     expect(allowedWasmHashes(wallet, [TREASURY_WASM_HASH, v5])).toEqual([wallet, TREASURY_WASM_HASH, v5]);
   });
 
-  it("admits nothing running v5 until v5 is installed: the list the deployment appends to is empty", () => {
-    // The hash goes into TREASURY_V5_WASM_HASHES with the mainnet deployment, not before —
-    // a relay that sponsored v5 calls today would be paying for code nobody has reviewed
-    // on chain. This fails on the day it is added, which is the day to delete it.
-    expect(TREASURY_V5_WASM_HASHES).toEqual([]);
-    expect(treasuryWasmHashes()).toEqual([TREASURY_WASM_HASH, ...LEGACY_TREASURY_WASM_HASHES]);
+  it("admits the v5 code installed on mainnet beside v4's, with no env at all", () => {
+    // The hash the v5 factory pins (DEPLOYMENT.md): treasuries run it for good, so it stays.
+    expect(TREASURY_V5_WASM_HASHES).toContain("3833fe3a4a6d781d688bffe2f0433ce862922af53dabbd5470b62348b174af67");
+    expect(treasuryWasmHashes()).toEqual([TREASURY_WASM_HASH, ...LEGACY_TREASURY_WASM_HASHES, ...TREASURY_V5_WASM_HASHES]);
     expect(allowedWasmHashes(undefined)).toEqual(treasuryWasmHashes());
   });
 });

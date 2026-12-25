@@ -7,6 +7,14 @@ deployed addresses and on-chain proofs in [`DEPLOYMENT.md`](DEPLOYMENT.md).
 
 ## [Unreleased]
 
+- **Deployed (treasury v5 on mainnet, 2026-12-25)** — the v5 factory
+  [`CD2LCU2X…3Z3L`](https://stellar.expert/explorer/public/contract/CD2LCU2XZSYIJD2LFJFN4DDZOGBOL2RZVKCR35L5USEJRF32PXMB3Z3L)
+  stands beside the v4.1 one, with the same registry and deposit caps, and installs the
+  reviewed code `3833fe3a…af67`. New treasuries are created through it; the ones that exist
+  keep their code and their factory. The relay names it (`RELAY_FACTORY_V5_ID`) and pays up
+  to 3 XLM for a creation. Three new pages in the docs, in English and Turkish: team
+  treasuries, approvals, buying a real thing.
+
 - **Released (`eunomia-mcp` 0.4.0: real-world purchases and team treasuries)** — the two
   entries below marked *in 0.4.0* go out together: the five purchase tools (`find_items`,
   `quote_item`, `request_item_budget`, `buy_item`, `check_purchase`), and everything an agent

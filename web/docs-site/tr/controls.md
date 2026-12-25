@@ -51,7 +51,7 @@ Yeni bir Leash başlatmak çalışanın yerini alır ve harcananı sıfırlar. �
 
 ## Ajan sana sorunca
 
-**Bir istisna isteği.** Kurallar bir ödemeyi reddedince ajan istek açabilir. İstek **Ajan** sayfasında *Seni bekleyenler* altında görünür: tutar, alıcı, kontrat hatası ve durum (*bekliyor* ya da *artık ödenebilir*). Ne yapacağın hataya bağlı:
+**Bir istisna isteği.** Kurallar bir ödemeyi reddedince ajan istek açabilir. İstek **Onaylar** sayfasında görünür: tutar, alıcı, kontrat hatası ve durum (*bekliyor* ya da *artık ödenebilir*). Ne yapacağın hataya bağlı:
 
 | Hata | Sayfa ne sunuyor |
 | --- | --- |
@@ -65,7 +65,9 @@ Yeni bir Leash başlatmak çalışanın yerini alır ve harcananı sıfırlar. �
 
 Bir istek ancak kontrat ödemeyi kabul edeceği zaman *artık ödenebilir* olur. Ayrı bir onay bayrağı yok, "reddet" düğmesi de yok.
 
-**Bir görev bütçesi isteği.** Ajan sana bir link verir. Link, **Ajan** sayfasında bir *Bütçe isteği* kartı açar: tutar (*En fazla*), süre (*Süre*), ajanın anahtarı ve alıcılar (*Sadece şunlara ödeyebilir*). Anahtar bu kasa için yeniyse önce onu yapıştır. Sonra *Bütçeyi onayla*'ya bas (`set_task_budget`) ya da *şimdi değil*'e. Bütçe hiçbir alıcıyı onaylamaz: önce her birini **Ödemeler**'den ekle. Onaylamak çalışan Leash'in yerini alır. Link 24 saat geçerli.
+**Bir görev bütçesi isteği.** Ajan sana bir link verir. Link, isteği **Onaylar** sayfasında açar: tutar (*En fazla*), süre (*Süre*), ajanın anahtarı ve alıcılar (*Sadece şunlara ödeyebilir*). Anahtar bu kasa için yeniyse önce onu yapıştır. Sonra *Onayla*'ya bas (`set_budget`; 25 Aralık 2026'dan önce açılan kasada `set_task_budget`) ya da *Reddet*'e. Bütçe hiçbir alıcıyı onaylamaz: önce her birini **Ödemeler**'den ekle. Onaylamak o ajanın eski bütçesinin yerini alır; öteki ajanların bütçesi değişmez. Link 24 saat geçerli.
+
+**Bekleyen bir ödeme.** [Ekip kasasında](/tr/team-treasury), koyduğun tutarın üstündeki ya da onaylamadığın bir alıcıya giden ödeme de aynı sayfada bekler. [Onaylar](/tr/approvals) sayfasına bak.
 
 ## Passkey sahipleri
 
@@ -79,4 +81,3 @@ Kasayı başka bir cihazda açmak için aynı cüzdan ya da passkey ile gir. **A
 
 - Kasa kontratını upgrade etmek. Bilerek upgrade giriş noktası yok. Çıkış yolu: *Harcamayı durdur*, *Çek* ve yeni bir kasa. [Güvenlik](/tr/security) sayfasına bak.
 - Açılmış bir kasanın yatırma tavanını yükseltmek. Kasa açılırken sabitlenir.
-- Kasanın kök ajanını uygulamadan değiştirmek. Kontratta `set_agent` var, uygulamada bunun için bir kontrol yok.

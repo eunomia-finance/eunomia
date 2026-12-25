@@ -56,6 +56,12 @@
     "RELAY_NETWORK": "pubnet",
     // the treasury factory and the registry (src/networks.ts, DEPLOYMENT.md)
     "RELAY_FACTORY_ID": "CBO5F4MRST2BH4W3SSXSQXKFBTK5Y5AWNTVDH47KO65MXJTBTYSFUPEB",
+    "RELAY_FACTORY_V5_ID": "CD2LCU2XZSYIJD2LFJFN4DDZOGBOL2RZVKCR35L5USEJRF32PXMB3Z3L",
+    // Simulated on mainnet 2026-12-25, before the relay's 30% padding: 0.12 XLM for a plain
+    // treasury, 0.33 for a team one, 0.98 for the fullest there is, plus the rent that keeps
+    // the factory itself alive when its lifetime is more than a week short of the maximum:
+    // about 0.14 XLM for each day since it was last extended (DEPLOYMENT.md).
+    "RELAY_MAX_CREATE_FEE_XLM": "3",
     "RELAY_ALLOWED_CONTRACTS": "CCQQBCR55OZKAGHNIWOOX265XTYITLOAXITLTPJTZNYEOJYT2QDZTNXB",
     // the passkey smart wallet (config.ts WALLET_WASM_HASH): creating one is a deploy the
     // relay pays for. The treasury wasm is admitted in code (relayGuard.allowedWasmHashes).

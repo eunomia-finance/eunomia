@@ -20,7 +20,7 @@ the app is down or not to be trusted.
 
 | Situation | First move | In the app | CLI |
 |---|---|---|---|
-| The agent's key leaked, or the agent misbehaves | End the Leash: the key stops spending in the same ledger | Agent → Revoke | `stellar contract invoke --id $T --source $OWNER $N -- revoke_session` |
+| The agent's key leaked, or the agent misbehaves | End the Leash: the key stops spending in the same ledger | Agent → Revoke | `stellar contract invoke --id $T --source $OWNER $N -- revoke_session`; on a v5 treasury `… -- revoke_all`, or `… -- revoke_budget --agent <G…>` for one agent |
 | Unsure what is happening | Pause: every `pay`, `create_escrow` and `release_escrow` is refused; exits keep working | Settings → Pause spending | `… -- set_paused --paused true` |
 | A payee is compromised | Remove it from the whitelist | Payments | `… -- remove_payee --payee <G…/C…>` |
 | An escrow should not settle | Cancel it; the funds go back to the free balance | — | `… -- admin_cancel_escrow --id <n>` |
@@ -49,6 +49,8 @@ Once, on a small treasury, before trusting an agent with a real one:
 | Relay fee account `GCN5E5FB…46FXM` holds more than 10 XLM — and, to be able to spend a whole day's budget and still pay for exit calls, the floor + the daily budget + the reserve (5 + 20 + 5 = 30 XLM as configured) | [stellar.expert](https://stellar.expert/explorer/public/account/GCN5E5FBQCVBWY6BK2JQOI7SVUVEFF5FUCHCVHAVFHGUJV2DNQR46FXM) | weekly, and on any alert below |
 | The indexer runs | `cd workers/chain-indexer && npx wrangler tail` shows `{"ok":true,"network":"mainnet",…}` every 15 minutes | on an alert (the watchdog reports a stall after three missed runs) |
 | The passkey wallet wasm `fdefad64…` stays live | it was live to ledger 67,934,065 on 2026-10-24; extend well before | monthly |
+| The code every treasury runs stays live: v5 `3833fe3a…af67` and the v5 factory to about 10 May 2027, v4 `c11a5c63…38ec` to about 1 March 2027 | below; extend each at least two weeks before. In its last week of lifetime a treasury's next call pays about 8 XLM to extend it, which is over the relay's per-call cap | monthly |
+| The v5 factory was extended in the last two weeks | below; past that, a creation may cost more than `RELAY_MAX_CREATE_FEE_XLM` lets the relay pay | every two weeks while passkey users arrive |
 | The provider plan is not near its limit | Validation Cloud dashboard (free plan: 50M compute units a month) | monthly |
 
 Extending the passkey wasm, which every passkey wallet runs (anyone can pay for it):
@@ -56,6 +58,16 @@ Extending the passkey wasm, which every passkey wallet runs (anyone can pay for 
 ```sh
 stellar contract extend --wasm-hash fdefad64b96837147e1c333e51f537b696eab925e9f147e63d597c04e3c903f0 \
   --ledgers-to-extend 3000000 --source eunomia-deployer $N
+```
+
+The same command with a treasury's code hash extends that. The v5 factory needs both its own
+entry and its code (about 6 XLM together the first time, 0.14 for each day after that):
+
+```sh
+stellar contract extend --id CD2LCU2XZSYIJD2LFJFN4DDZOGBOL2RZVKCR35L5USEJRF32PXMB3Z3L \
+  --ledgers-to-extend 3110000 --source eunomia-deployer $N
+stellar contract extend --wasm-hash 752045fd57f2fe1b6999ece931e88f9424d25698ae09765d82d008a085f53e22 \
+  --ledgers-to-extend 3110000 --source eunomia-deployer $N
 ```
 
 ## Operator: alerts

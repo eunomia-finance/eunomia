@@ -18,15 +18,16 @@ export const TREASURY_WASM_HASH =
 export const LEGACY_TREASURY_WASM_HASHES: string[] = [];
 
 /** Treasury v5: a budget per agent, payments held for the owner's approval, a second
- *  approver. In the repository and not deployed, so the list is empty and nothing running v5
- *  is accepted anywhere yet. The deployment appends the hash of the wasm it installs, here
- *  and nowhere else: this one line is what makes the app open a v5 treasury
+ *  approver. On mainnet since 2026-12-25. Append here when a new v5 wasm is installed, here
+ *  and nowhere else; never replace: this one list is what makes the app open a v5 treasury
  *  (userTreasury.runsTreasuryCode) and the relay sponsor its calls
  *  (relayGuard.allowedWasmHashes), so the two cannot be a release apart. */
-export const TREASURY_V5_WASM_HASHES: string[] = [];
+export const TREASURY_V5_WASM_HASHES: string[] = [
+  "3833fe3a4a6d781d688bffe2f0433ce862922af53dabbd5470b62348b174af67",
+];
 
 /** Every treasury code this app accepts as its own: what it deploys today, what it deployed
- *  before, and v5 once it is installed. */
+ *  before, and v5. */
 export const treasuryWasmHashes = (): string[] => [
   TREASURY_WASM_HASH,
   ...LEGACY_TREASURY_WASM_HASHES,

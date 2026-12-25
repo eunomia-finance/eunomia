@@ -28,8 +28,9 @@ not the agent, enforces the limits.
 | Factory v5 | `contracts/treasury_factory_v5/src/lib.rs` | 281 |
 | Factory v5 tests | `contracts/treasury_factory_v5/src/test.rs` | 606 |
 
-Both contracts are in the repository and are **not deployed**. No mainnet or testnet address
-exists for them.
+Both are on Stellar mainnet since 2026-12-25, deployed from this code: factory
+[`CD2LCU2XZSYIJD2LFJFN4DDZOGBOL2RZVKCR35L5USEJRF32PXMB3Z3L`](https://stellar.expert/explorer/public/contract/CD2LCU2XZSYIJD2LFJFN4DDZOGBOL2RZVKCR35L5USEJRF32PXMB3Z3L),
+treasury wasm as in 1.2 ([`DEPLOYMENT.md`](../DEPLOYMENT.md)). The package was written before that.
 
 - Language and SDK: Rust, `soroban-sdk = "26"` in the workspace `Cargo.toml`. `Cargo.lock`
   resolves it to **26.0.1**. Both crates are `#![no_std]`.

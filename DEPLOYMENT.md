@@ -13,7 +13,9 @@ any contract), for about 42 XLM in all, most of it the treasury wasm upload.
 | Treasury v4 wasm | `c11a5c63e610be259cdcf23d276fdf6f3069fdc6069c4d713b52d556f24238ec` (the code `web/src/lib/treasuryWasm.ts` pins) — upload [`578f33b2…`](https://stellar.expert/explorer/public/tx/578f33b289e9e352488451d6fb9ce9ec1912415ed41f56487c3cf385573d6829) |
 | **Treasury factory** v4.1 | [`CBO5F4MRST2BH4W3SSXSQXKFBTK5Y5AWNTVDH47KO65MXJTBTYSFUPEB`](https://stellar.expert/explorer/public/contract/CBO5F4MRST2BH4W3SSXSQXKFBTK5Y5AWNTVDH47KO65MXJTBTYSFUPEB) — wasm `fd9ddbda…ae0a`; `web/src/networks.ts`, `RELAY_FACTORY_ID` |
 | **Treasury registry** | [`CCQQBCR55OZKAGHNIWOOX265XTYITLOAXITLTPJTZNYEOJYT2QDZTNXB`](https://stellar.expert/explorer/public/contract/CCQQBCR55OZKAGHNIWOOX265XTYITLOAXITLTPJTZNYEOJYT2QDZTNXB) — wasm `9a83b99c…514c`; `web/src/networks.ts`, `RELAY_ALLOWED_CONTRACTS`, the indexer's `REGISTRY_ID` |
-| Deposit caps (beta) | the factory's constructor, one per token: **500 XLM** and **100 USDC** (about the same in dollars on 2026-10-24); any other token is refused |
+| Treasury v5 wasm | `3833fe3a4a6d781d688bffe2f0433ce862922af53dabbd5470b62348b174af67` (listed in `web/src/lib/treasuryWasm.ts`) — upload [`281e220e…`](https://stellar.expert/explorer/public/tx/281e220efa9cce4c4e82f25df4908c1af331ca8e5ebd0fee65bc7bc8fef1b2ef), 2026-12-25 |
+| **Treasury factory** v5 | [`CD2LCU2XZSYIJD2LFJFN4DDZOGBOL2RZVKCR35L5USEJRF32PXMB3Z3L`](https://stellar.expert/explorer/public/contract/CD2LCU2XZSYIJD2LFJFN4DDZOGBOL2RZVKCR35L5USEJRF32PXMB3Z3L) — wasm `752045fd…3e22`, upload [`468ce865…`](https://stellar.expert/explorer/public/tx/468ce8652316883e12c1cf2d94735ad7bea35b6d61ac91e95b5053eb71eff5b7), created [`e41e9e75…`](https://stellar.expert/explorer/public/tx/e41e9e7555c2639f81f2b697658d8a7105d2edb9d4cf61d928fca3d9c0cf29b1), 2026-12-25; `web/src/networks.ts`, `RELAY_FACTORY_V5_ID` |
+| Deposit caps (beta) | each factory's constructor, one per token: **500 XLM** and **100 USDC** (about the same in dollars on 2026-10-24); any other token is refused |
 | Passkey smart-wallet wasm | `fdefad64b96837147e1c333e51f537b696eab925e9f147e63d597c04e3c903f0` (`passkey-kit`; admitted by the relay through `RELAY_ALLOWED_WASM`) |
 | XLM (SAC) | `CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA` |
 | Circle USDC (SAC of `USDC:GA5ZSEJY…KZVN`) | `CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75` |
@@ -49,12 +51,11 @@ Monthly budget, payee caps, task budgets and a deposit cap on top of the v3 poli
 13 is skipped on purpose: it is the token contract's `TrustlineMissing`, and a failure inside
 the token surfaces with the token's own numbering.
 
-## Treasury v5 — in the repository, not deployed yet
+## Treasury v5 — team treasuries
 
-`contracts/treasury_v5` and `contracts/treasury_factory_v5`: the next treasury version and
-the factory that will stand beside the current one. The factory takes its deposit caps when
-it is deployed; it will be given the caps the current one has, and `deposit_cap(token)` is
-how anyone checks that. Nothing here changes a treasury that exists: v4 treasuries keep their
+`contracts/treasury_v5` and `contracts/treasury_factory_v5`, on mainnet since **2026-12-25**
+(addresses above; 49.6 XLM in all). The v5 factory stands beside the v4.1 one, with the same
+registry and the same deposit caps: `deposit_cap(token)` is how anyone checks that. Nothing here changes a treasury that exists: v4 treasuries keep their
 code, their caps and their factory, and `contracts/treasury` stays as deployed.
 `cargo test -p treasury_v5` → 124 (v4's tests, ported, and the new ones),
 `cargo test -p treasury_factory_v5` → 25. Reviewed on 2026-12-12 and again on 2026-12-18
@@ -141,6 +142,12 @@ New error codes: `18` HoldNotFound · `19` TooManyHolds · `20` NotAuthorized ·
   10 a minute per signing wallet; each per Cloudflare location. Cloudflare documents them as
   permissive and eventually consistent; a 120-request burst returned 10 × 429. They slow a
   caller down; they do not bound the bill.
+- **What a v5 creation costs (simulated on mainnet, 2026-12-25).** About 0.12 XLM for a plain
+  treasury, 0.33 for a team one, 0.98 for the fullest there is. A creation also pays to keep
+  the factory alive when its lifetime is more than a week short of the network's maximum:
+  6 XLM for the first one after the deployment, about 0.14 for each day since the last
+  extension after that. `RELAY_MAX_CREATE_FEE_XLM` is 3, after the relay's 30% padding; the
+  extension that keeps creations under it is in [`docs/RUNBOOK.md`](docs/RUNBOOK.md).
 - **Fee limits (2026-10-22, review M2).** Every transaction is priced before it is sent
   (inclusion fee plus the padded resource fee: the most it may cost) and refused when it
   costs more than `RELAY_MAX_FEE_XLM` (default 1; a factory create measured 0.32 XLM of

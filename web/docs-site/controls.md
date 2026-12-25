@@ -51,7 +51,7 @@ Starting a new Leash replaces the running one and resets what it has spent. Revo
 
 ## When the agent asks you
 
-**An exception request.** When the rules refuse a payment, the agent can file a request. It appears on the **Agent** page under *Waiting for you*, with the amount, the payee, the contract error and the status *pending* or *allowed now*. What you do depends on the error:
+**An exception request.** When the rules refuse a payment, the agent can file a request. It appears on the **Approvals** page, with the amount, the payee, the contract error and the status *pending* or *allowed now*. What you do depends on the error:
 
 | Error | What the page offers |
 | --- | --- |
@@ -65,7 +65,9 @@ Starting a new Leash replaces the running one and resets what it has spent. Revo
 
 A request becomes *allowed now* only when the contract would accept the payment. There is no separate approval flag, and no deny button.
 
-**A task-budget request.** The agent gives you a link. It opens the **Agent** page with a *Budget request* card showing the amount (*Up to*), the duration (*For*), the agent key and the payees (*May pay only*). If the key is new to this treasury, paste it first. Then press *Approve budget* (`set_task_budget`), or *not now*. The budget approves no payees: add each one on **Payments** first. Approving replaces a running Leash. The link is valid for 24 hours.
+**A task-budget request.** The agent gives you a link. It opens the **Approvals** page with the request, showing the amount (*Up to*), the duration (*For*), the agent key and the payees (*May pay only*). If the key is new to this treasury, paste it first. Then press *Approve* (`set_budget`; `set_task_budget` on a treasury created before 25 December 2026), or *Decline*. The budget approves no payees: add each one on **Payments** first. Approving replaces the budget that agent has; other agents' budgets stay as they are. The link is valid for 24 hours.
+
+**A payment that waits.** On a [team treasury](/team-treasury), a payment over the amount you set, or to a payee you have not approved, waits on the same page. See [Approvals](/approvals).
 
 ## Passkey owners
 
@@ -79,4 +81,3 @@ To open the treasury on another device, sign in with the same wallet or passkey.
 
 - Upgrade the treasury contract. It has no upgrade entrypoint, on purpose. The way out is *Pause spending*, *Withdraw*, and a new treasury. See [Security](/security).
 - Raise the deposit cap of an existing treasury. It is fixed when the treasury is created.
-- Rotate the treasury's root agent from the app. The contract has `set_agent`, and the app has no control for it.

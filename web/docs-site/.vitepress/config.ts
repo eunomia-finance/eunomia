@@ -86,7 +86,10 @@ export default defineConfig({
             text: "Use it",
             items: [
               { text: "The rules", link: "/rules" },
+              { text: "A treasury for a team", link: "/team-treasury" },
+              { text: "Approvals", link: "/approvals" },
               { text: "What your agent can buy", link: "/services" },
+              { text: "Buy a real thing", link: "/buy-a-real-thing" },
               { text: "Your controls", link: "/controls" },
               { text: "When something does not work", link: "/troubleshooting" },
               { text: "Security model", link: "/security" },
@@ -141,7 +144,10 @@ export default defineConfig({
             text: "Kullan",
             items: [
               { text: "Kurallar", link: "/tr/rules" },
+              { text: "Ekip kasası", link: "/tr/team-treasury" },
+              { text: "Onaylar", link: "/tr/approvals" },
               { text: "Ajanın ne satın alabilir", link: "/tr/services" },
+              { text: "Gerçek bir şey satın al", link: "/tr/buy-a-real-thing" },
               { text: "Senin kontrollerin", link: "/tr/controls" },
               { text: "Bir şey çalışmıyorsa", link: "/tr/troubleshooting" },
               { text: "Güvenlik modeli", link: "/tr/security" },

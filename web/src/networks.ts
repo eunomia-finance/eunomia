@@ -58,9 +58,9 @@ export const PUBNET: NetworkConfig = {
   factoryId: "CBO5F4MRST2BH4W3SSXSQXKFBTK5Y5AWNTVDH47KO65MXJTBTYSFUPEB",
   registryId: "CCQQBCR55OZKAGHNIWOOX265XTYITLOAXITLTPJTZNYEOJYT2QDZTNXB",
   // The v5 factory (a budget per agent, payments held for approval, a second approver), with
-  // the same registry and the same deposit caps. Not deployed yet: the deployment writes its
-  // id here and the treasury's code hash in lib/treasuryWasm.ts, in the same change.
-  factoryV5Id: "",
+  // the same registry and the same deposit caps. Deployed 2026-12-25 (DEPLOYMENT.md); the
+  // treasury code it installs is listed in lib/treasuryWasm.ts.
+  factoryV5Id: "CD2LCU2XZSYIJD2LFJFN4DDZOGBOL2RZVKCR35L5USEJRF32PXMB3Z3L",
   // Circle's USDC issuer: an account that exists for as long as the USDC this app holds does.
   simulationSource: "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
 };

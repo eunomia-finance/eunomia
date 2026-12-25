@@ -196,10 +196,10 @@ export function relayNetwork(env: RelayEnv): RelayNetwork {
   // A v4 factory create measured about 0.32 XLM of resource fee (0.42 padded); 1 XLM leaves
   // room for that and refuses anything an order of magnitude dearer.
   const maxTxFee = xlmEnv("RELAY_MAX_FEE_XLM", env.RELAY_MAX_FEE_XLM, XLM) as bigint;
-  // A v5 creation writes more and keeps it longer: on the test network 0.20 XLM for a plain
-  // treasury, 0.75 for a team one, and 1.94 for the first from freshly uploaded code, which
-  // also pays to extend the code's lifetime (packages/mcp/scripts/v5-team-rehearsal.ts prints
-  // them). Its ceiling is its own, so the one above stays where it is for every other call.
+  // A v5 creation writes more and keeps it longer, and when the factory's own lifetime is more
+  // than a week short of the maximum it also pays to extend that: about 6 XLM on mainnet for
+  // the first creation after the deployment (the figures are in wrangler.jsonc). Its ceiling
+  // is its own, so the one above stays where it is for every other call.
   const maxCreateFee = xlmEnv("RELAY_MAX_CREATE_FEE_XLM", env.RELAY_MAX_CREATE_FEE_XLM, maxTxFee) as bigint;
   return {
     name,
